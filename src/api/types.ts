@@ -250,6 +250,10 @@ export interface CfwStatus {
         charging: boolean;
         locks: { slap: boolean; tilt: boolean; volume: boolean };
         time: number;
+        /** started by the remote control, not by a figure on the box */
+        remotePlay?: boolean;
+        /** the library file a virtual tonie plays */
+        file?: string;
     };
     lastResult?: { command: number; result: number; time: number };
 }

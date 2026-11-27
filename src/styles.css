@@ -2145,9 +2145,16 @@ input[type="range"].slider::-moz-range-thumb {
 }
 .select-bar .count {
     flex: 1;
+    min-width: 0;
     font-weight: 650;
     font-size: 15px;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.select-bar .spinner {
+    flex: none;
+    margin: 0 6px;
 }
 .select-bar .btn.ghost {
     color: var(--bg);
@@ -2997,4 +3004,18 @@ input[type="range"].slider::-moz-range-thumb {
 .deep-path {
     font-size: 12px;
     color: var(--fg-3);
+}
+
+.drag-handle {
+    cursor: grab;
+    touch-action: none;
+}
+.row.dragging {
+    background: var(--bg-elev);
+    box-shadow: var(--shadow-2);
+    position: relative;
+    z-index: 1;
+}
+.row.dragging .drag-handle {
+    cursor: grabbing;
 }

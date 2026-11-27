@@ -12,13 +12,15 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { tc } from "../../api/tc";
-import type { FileEntry, Tap } from "../../api/types";
+import type { CustomModel, FileEntry, Tap } from "../../api/types";
 import { baseName, isAudio, parentPath, stripExt } from "../../lib/format";
 import { useAccess } from "../../lib/access";
 import { t } from "../../lib/i18n";
 import { useInvalidateTags } from "../../lib/queries";
 import { Sheet } from "../../ui/Sheet";
 import { Empty, Loading, Notice, useUi } from "../../ui/kit";
+import { CoverPicker } from "../models/CoverPicker";
+import { type Cover, saveAlbumModel, tapModel, uploadCover } from "../models/albumModel";
 import { TagPicker } from "../tonies/TagPicker";
 import { confirmReplace } from "../upload/confirmReplace";
 import { LibraryPicker } from "./LibraryPicker";
@@ -77,6 +79,11 @@ export function PlaylistEditor({
     const [expert, setExpert] = useState(false);
     const [audioId, setAudioId] = useState("");
     const [tafPath, setTafPath] = useState("");
+    // the custom tonie of the playlist: series, episode and cover
+    const [model, setModel] = useState<CustomModel>();
+    const [series, setSeries] = useState("");
+    const [episodes, setEpisodes] = useState("");
+    const [cover, setCover] = useState<Cover>(null);
     const nextId = useRef(1);
     // a server that builds playlists takes only library files and content (lib://, content://)
     const canBuild = useQuery({
@@ -93,6 +100,10 @@ export function PlaylistEditor({
         setDone(null);
         setSaving(false);
         setExpert(false);
+        setModel(undefined);
+        setSeries("");
+        setEpisodes("");
+        setCover(null);
         if ("edit" in start) {
             let stale = false;
             setTapPath(start.edit);
@@ -111,6 +122,14 @@ export function PlaylistEditor({
                     setTafPath(tap.filepath ?? "");
                     setName(tap.name || stripExt(baseName(start.edit)));
                     setItems(toItems(tap.files ?? []));
+                    return tc.customModels().then((models) => {
+                        const m = tapModel(models, tap.audio_id);
+                        if (stale || !m) return;
+                        setModel(m);
+                        setSeries(m.series);
+                        setEpisodes(m.episodes);
+                        setCover(m.pic || null);
+                    });
                 })
                 .catch((e) => {
                     if (stale) return;
@@ -167,6 +186,21 @@ export function PlaylistEditor({
             ]);
     };
 
+    /** the custom tonie by the playlist's audio id and, once built, by its TAF's */
+    const saveModel = async (tap: Tap, header?: { audioId: number; sha1Hash: string }) => {
+        await saveAlbumModel({
+            ids: [tap.audio_id, header?.audioId].filter(Boolean).map(String),
+            hash: header?.sha1Hash ?? "",
+            series: series.trim() || tap.name,
+            // a new one with a series: the playlist is its episode
+            episodes: episodes.trim() || (!model && series.trim() ? tap.name : ""),
+            tracks: tap.files.map((f) => f.name),
+            pic: cover instanceof File ? await uploadCover(cover) : (cover ?? ""),
+            existing: model,
+        });
+        qc.invalidateQueries({ queryKey: ["customModels"] });
+    };
+
     const save = async () => {
         const clean = safeName(name);
         if (!clean) return ui.toast("error", t("common.nameRequired"));
@@ -195,13 +229,19 @@ export function PlaylistEditor({
             await tc.saveTap(tap, dir, fileName);
             let built: boolean | null = null;
             let failed = false;
+            let header: { audioId: number; sha1Hash: string } | undefined;
             try {
                 const r = await tc.buildTap(target);
                 built = r ? r.built : null;
+                header = r?.tafHeader;
             } catch (e) {
                 failed = true;
                 ui.toast("error", t("library.playlistBuildFailed"), String((e as Error).message));
             }
+            if (access.canCreateModels && (model || series.trim() || episodes.trim() || cover))
+                await saveModel(tap, header).catch((e) =>
+                    ui.toast("error", t("upload.coverFailed"), String((e as Error).message)),
+                );
             qc.invalidateQueries({ queryKey: ["files"] });
             invalidateTags();
             setDone({ tap: target, built, failed });
@@ -298,6 +338,29 @@ export function PlaylistEditor({
                                       })}
                             </div>
                         </div>
+                        {access.canCreateModels && (
+                            <>
+                                <div className="field">
+                                    <label>{t("upload.series")}</label>
+                                    <input
+                                        className="input"
+                                        value={series}
+                                        onChange={(e) => setSeries(e.target.value)}
+                                        placeholder={t("upload.seriesPlaceholder")}
+                                    />
+                                </div>
+                                <div className="field">
+                                    <label>{t("library.episode")}</label>
+                                    <input
+                                        className="input"
+                                        value={episodes}
+                                        onChange={(e) => setEpisodes(e.target.value)}
+                                        placeholder={t("library.episodePlaceholder")}
+                                    />
+                                </div>
+                                <CoverPicker value={cover} onChange={setCover} />
+                            </>
+                        )}
                         <button
                             className="btn ghost small"
                             style={{ paddingLeft: 2, marginBottom: 10 }}

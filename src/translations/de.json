@@ -211,7 +211,7 @@
         "cfwSleep": "Sleep-Timer",
         "cfwSleepHint": "Nach einem Drittel der Zeit wird es langsam leiser, am Ende schaltet die Box aus",
         "cfwLedHint": "Gilt, solange der Tonie auf der Box steht",
-        "cfwLimitHint": "Darf über dem Limit der Box liegen",
+        "cfwLimitHint": "Darf über dem Lautstärke-Limit der Box liegen",
         "cfwLockHint": "Der Tonie gewinnt in beide Richtungen",
         "cfwFromBox": "Wie die Box",
         "cfwOwnValue": "Eigener Wert dieses Tonies",
@@ -344,6 +344,8 @@
         "cfwResumePlaying": "Spielt gerade auf {{box}}"
     },
     "library": {
+        "episode": "Folge",
+        "episodePlaceholder": "Leer bei neuer Serie: der Name der Playlist",
         "back": "Zurück",
         "rename": "Umbenennen",
         "renamed": "Umbenannt",
@@ -376,7 +378,6 @@
         "customJsonSnippet": "Einträge für tonies.custom.json",
         "customJsonSnippetSelected": "Einträge für tonies.custom.json ({{n}} ausgewählt)",
         "customJsonSnippetHint": "Aus den Kopfdaten der Tonie-Dateien dieses Ordners. Modellnummer, Titel und Bild ergänzen und in tonies.custom.json einfügen – oder einfacher: Eigene Modelle.",
-        "duplicatePlaylist": "Playlist duplizieren",
         "duplicated": "Kopie angelegt",
         "showJson": "Als JSON ansehen",
         "showTafHeader": "Kopfdaten ansehen",
@@ -456,7 +457,13 @@
         "failedN_other": "Bei {{count}} Einträgen hat es nicht geklappt",
         "deleteFolderText": "„{{name}}“ und alles darin ({{n}} Einträge) wird endgültig gelöscht.",
         "deleteModelsToo": "Eigene Figuren mitlöschen, die sonst nirgends verwendet werden ({{n}}), samt ihren Bildern",
-        "pathTooLong": "Der Pfad ist zu lang. Der Server könnte den Ordner nicht öffnen; bitte einen kürzeren Namen wählen."
+        "checkingUse": "Prüfe, wo das verwendet wird …",
+        "deletingN": "Lösche {{i}}/{{n}}: {{name}}",
+        "pathTooLong": "Der Pfad ist zu lang. Der Server könnte den Ordner nicht öffnen; bitte einen kürzeren Namen wählen.",
+        "copyPlaylist": "Playlist kopieren",
+        "copyPlaylistTo": "Playlist kopieren nach",
+        "playOnBox": "Auf Box abspielen",
+        "coverNotCopied": "Das Bild wurde nicht übernommen: die Kopie ließ sich nicht zusammenbauen"
     },
     "settings": {
         "general": "Allgemein",
@@ -1325,6 +1332,9 @@
         }
     },
     "upload": {
+        "series": "Serie",
+        "seriesHint": "Leer: der Name wird die Serie. Sonst ist der Name die Folge der Serie.",
+        "seriesPlaceholder": "z.B. Keller Steff",
         "files": "Dateien",
         "tapToChange": "Tippen zum Ändern",
         "noWriteRight": "In diesen Ordner darfst du keine Dateien legen. Tippen, um einen anderen zu wählen.",
@@ -1370,7 +1380,10 @@
         "exists": "„{{name}}“ gibt es in diesem Ordner schon. Ersetzen? Tonies, die es abspielen, bekommen den neuen Inhalt.",
         "existsMany": "Diese Dateien gibt es in diesem Ordner schon: {{names}}. Ersetzen? Tonies, die sie abspielen, bekommen den neuen Inhalt.",
         "existsFolder": "Den Ordner „{{name}}“ gibt es hier schon. Ersetzen? Seine alten Teile, die der neue Upload nicht hat, werden nach dem Upload entfernt. Tonies, die ihn abspielen, bekommen den neuen Inhalt.",
-        "replace": "Ersetzen"
+        "replace": "Ersetzen",
+        "sortByTrackNumber": "Nach Titelnummer",
+        "noTrackNumbers": "Die Dateien haben keine Titelnummern",
+        "dragToMove": "Ziehen zum Verschieben"
     },
     "boxes": {
         "searchBoxes": "Boxen durchsuchen",
@@ -1383,7 +1396,7 @@
         "charging": "lädt",
         "battery": "Akku",
         "batteryCharging": "Auf dem Ladegerät misst die Box die Ladespannung, nicht den Akku.",
-        "batteryRemaining": "Noch etwa {{time}} Spielzeit bei der aktuellen Lautstärke",
+        "batteryRemaining": "Noch etwa {{time}} Laufzeit",
         "batteryLearning": "Geschätzt; genauer, sobald die Box einmal von voll bis zur Akkuwarnung gelaufen ist",
         "remote": "Fernbedienung",
         "noBoxesText": "Sobald eine Toniebox mit TeddyCloud spricht, erscheint sie hier. Wie eine Box eingerichtet wird (Zertifikate, Flashen), steht unter „Box einrichten“.",
@@ -1420,6 +1433,9 @@
         "previous": "Zurück",
         "stop": "Stopp",
         "playTonie": "Tonie abspielen",
+        "remotePlay": "aus der Ferne",
+        "playFromLibrary": "Aus der Bibliothek",
+        "figureOnBox": "Auf der Box steht ein Tonie. Nimm ihn erst ab.",
         "commandFailed": "Befehl fehlgeschlagen",
         "remoteWaiting": "Warte auf die Box …",
         "remoteHint": "Die Box meldet sich, sobald sie mit TeddyCloud verbunden ist (nach dem Einschalten oder Auflegen eines Tonies).",
@@ -1558,12 +1574,11 @@
         "guideBoxSetupHint": "Anleitungen zum Einrichten und Flashen, auch zum Bestimmen des Chips",
         "guide_cc3200_1": "Die Box muss bereits mit teddyCloud laufen und den HackieboxNG-SD-Bootloader haben (siehe „Box einrichten“, CC3200).",
         "guide_cc3200_2": "Nimm das Release-Paket der Custom-Firmware (`toniebox-cfw-….zip`), also dasselbe, das du in die Bibliothek lädst, und entpacke es auf deinem Rechner.",
-        "guide_cc3200_3": "Die Custom-Firmware braucht den angepassten HackieboxNG-Bootloader mit Probestart und automatischer Rückkehr bei Updates. Er liegt im Paket als `cc3200/ngbootloader.bin`: kopiere ihn über `/revvox/boot/ngbootloader.bin` auf der SD-Karte.",
-        "guide_cc3200_4": "Kopiere auf die SD-Karte: `cc3200/ng-cfw.bin` nach `/revvox/boot/ng-cfw1.bin` und `setup.htm` nach `/cfw/setup.htm`.",
-        "guide_cc3200_5": "Den Server in `/cfw/config.txt` eintragen: `host={{host}}` (bei Bedarf auch `port=`). Das lässt sich später auch auf der Setup-Seite der Box ändern.",
-        "guide_cc3200_6": "In `/revvox/boot/ngCfg.json` unter `general` `\"activeImg\": \"cfw1\"` und `\"stateFile\": \"/revvox/boot/ngstate.bin\"` setzen. Die Original-Firmware bleibt erhalten: Mit dem vorherigen `activeImg` (meist `\"ofw1\"`) startet die Box wieder wie vorher.",
-        "guide_cc3200_7": "Karte wieder einsetzen und die Box starten. Sie meldet sich mit der Custom-Firmware bei teddyCloud und erscheint hier unter „Boxen“. Alle weiteren Updates kommen über diese Seite.",
-        "guideCardZip": "Die Schritte 3 bis 6 erledigt auch ein fertiger SD-Karten-Inhalt (Bootloader, Firmware, Setup-Seite, Server):",
+        "guide_cc3200_3": "Kopiere den Inhalt von `cc3200/card/` aus dem Paket ins Hauptverzeichnis der SD-Karte: den angepassten HackieboxNG-Bootloader mit Probestart und automatischer Rückkehr bei Updates, die Firmware als `/revvox/boot/ng-cfw1.bin`, die Boot-Zustandsdatei `/revvox/boot/ngstate.bin`, die `/revvox/boot/ngCfg.json` mit `\"activeImg\": \"cfw1\"` und `\"stateFile\"` sowie die Setup-Seite `/cfw/setup.htm`. Eigene Patch-Einstellungen in der alten `ngCfg.json` (zum Beispiel `altUrl`) vorher sichern und danach wieder eintragen.",
+        "guide_cc3200_4": "Den Server in `/cfw/config.txt` eintragen: `host={{host}}` (bei Bedarf auch `port=`). Das lässt sich später auch auf der Setup-Seite der Box ändern.",
+        "guide_cc3200_5": "Karte wieder einsetzen und die Box starten. Sie meldet sich mit der Custom-Firmware bei teddyCloud und erscheint hier unter „Boxen“. Alle weiteren Updates kommen über diese Seite.",
+        "guide_cc3200_6": "Zurück zur Original-Firmware: In `/revvox/boot/ngCfg.json` unter `general` `\"activeImg\"` wieder auf den vorigen Wert setzen (meist `\"ofw1\"`) und die Zeile `\"stateFile\"` löschen. Solange `stateFile` dort steht, startet der Bootloader den Slot aus der Boot-Zustandsdatei. Die Original-Firmware im Flash bleibt unverändert.",
+        "guideCardZip": "Die Schritte 3 und 4 erledigt auch ein fertiger SD-Karten-Inhalt (Bootloader, Firmware, Setup-Seite, Server):",
         "guideCardZipLink": "SD-Karten-Zip erstellen",
         "guide_esp32_1": "Die Box muss mit der für teddyCloud gepatchten Original-Firmware laufen (siehe „Box einrichten“ unten, ESP32). Bewahre den dabei erstellten Flash-Dump gut auf.",
         "guide_esp32_2": "Lade den Flash-Dump der Original-Firmware in die Bibliothek (die Patches für teddyCloud stehen beim Upload). Damit kann die Box später jederzeit zur Original-Firmware zurück.",
@@ -2426,6 +2441,8 @@
         }
     },
     "cfwMessages": {
+        "no right on this file": "Keine Berechtigung für diese Datei",
+        "no TAF or playlist": "Keine TAF oder Playlist",
         "box not found": "Box nicht gefunden",
         "image not found": "Image nicht gefunden",
         "the image is for another box platform": "Das Image ist für eine andere Box-Generation",

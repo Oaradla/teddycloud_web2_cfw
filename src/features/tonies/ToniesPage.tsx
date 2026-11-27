@@ -32,6 +32,7 @@ import {
     TagWithBox,
     useAllTags,
     useBoxes,
+    useEventTags,
     useResumeConflicts,
     useTagsPlaced,
 } from "../../lib/queries";
@@ -110,6 +111,7 @@ export function ToniesPage({ system = false }: { system?: boolean }) {
     const player = usePlayer();
     const tagsPlaced = useTagsPlaced();
     const conflicts = useResumeConflicts();
+    const events = useEventTags();
     const navigate = useNavigate();
 
     const setParam = (k: string, v: string) => {
@@ -605,6 +607,10 @@ export function ToniesPage({ system = false }: { system?: boolean }) {
                                     <span>
                                         {tag.source ? (
                                             <span className="badge ok">{t("tonies.own")}</span>
+                                        ) : events.has(tag.ruid.toLowerCase()) ? (
+                                            <span className="badge">
+                                                {t("tonies.cfwKindEvent")}
+                                            </span>
                                         ) : !tag.valid && !tag.live ? (
                                             <span className="badge warn">{t("common.empty")}</span>
                                         ) : null}
@@ -657,12 +663,24 @@ export function ToniesPage({ system = false }: { system?: boolean }) {
                                                 {t("tonies.resumeConflictBadge")}
                                             </span>
                                         )}
-                                        {!linked && !tag.valid && !tag.live && !tag.source && (
-                                            <span
-                                                style={{ display: "block", color: "var(--warn)" }}
-                                            >
-                                                {t("tonies.noContent")}
+                                        {events.has(tag.ruid.toLowerCase()) ? (
+                                            <span style={{ display: "block" }}>
+                                                {t("tonies.cfwKindEvent")}
                                             </span>
+                                        ) : (
+                                            !linked &&
+                                            !tag.valid &&
+                                            !tag.live &&
+                                            !tag.source && (
+                                                <span
+                                                    style={{
+                                                        display: "block",
+                                                        color: "var(--warn)",
+                                                    }}
+                                                >
+                                                    {t("tonies.noContent")}
+                                                </span>
+                                            )
                                         )}
                                     </div>
                                 </span>

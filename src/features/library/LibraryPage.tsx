@@ -31,6 +31,7 @@ import {
     FolderTree,
     Braces,
     Copy,
+    Radio,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -60,14 +61,18 @@ import { useAccess } from "../../lib/access";
 import {
     keys,
     useAllTags,
+    useCfwBoxes,
+    useCustomModels,
     useFiles,
     useInvalidateTags,
     usePrefetchSubfolders,
 } from "../../lib/queries";
 import { usePlayer } from "../../player/Player";
+import { remoteAvailable } from "../boxes/BoxesPage";
+import { placeOnBox } from "../boxes/RemoteControl";
 import { Empty, ErrorBox, Loading, Page, Row, SearchField, Spinner, useUi } from "../../ui/kit";
 import { ChoiceGroup, Popover } from "../../ui/Popover";
-import { ModelEditor, ModelEditorStart } from "../models/ModelEditor";
+import { ModelEditor, ModelEditorStart, newModelId } from "../models/ModelEditor";
 import { TagPicker } from "../tonies/TagPicker";
 import { DownloadSheet } from "./DownloadSheet";
 import { FileDetailsSheet } from "./FileDetailsSheet";
@@ -141,6 +146,7 @@ export function LibraryPage() {
     const [assignFor, setAssignFor] = useState<string | null>(null);
     const [moveFor, setMoveFor] = useState<FileEntry[] | null>(null);
     const [splitFor, setSplitFor] = useState<FileEntry | null>(null);
+    const [copyFor, setCopyFor] = useState<FileEntry | null>(null);
     const [coverFor, setCoverFor] = useState<ModelEditorStart | null>(null);
     const [details, setDetails] = useState<FileEntry | null>(null);
     /** the search a hit was opened from, to return to when its details are closed */
@@ -151,6 +157,8 @@ export function LibraryPage() {
     const [unusedOpen, setUnusedOpen] = useState(false);
     /** a move or delete runs: no second one on the same items */
     const [busy, setBusy] = useState(false);
+    // what a longer action is doing right now
+    const [status, setStatus] = useState<string | null>(null);
     const ui = useUi();
     const access = useAccess();
     const qc = useQueryClient();
@@ -167,6 +175,36 @@ export function LibraryPage() {
     const anyFolderWritable =
         access.admin ||
         Object.values(access.mine.folders).some((f) => f.rights?.includes("folder.write"));
+    const customModels = useCustomModels();
+    const cfwBoxes = useCfwBoxes();
+    const remoteBoxes = (cfwBoxes.data ?? []).filter(
+        (b) => remoteAvailable(b) && b.online && access.can("box", b.id, "box.cfw"),
+    );
+    /** on the box without a tag: the server gives the file a virtual tonie */
+    const playOnBox = (file: string) => {
+        const send = (id: string) =>
+            ui.run(() => placeOnBox(id, { file: trimSlashes(file) }), t("tonies.commandSent"));
+        if (remoteBoxes.length === 1) send(remoteBoxes[0].id);
+        else
+            window.setTimeout(
+                () =>
+                    ui.actions(
+                        t("library.playOnBox"),
+                        remoteBoxes.map((b) => ({
+                            label: b.boxName || b.id,
+                            icon: <Radio size={17} />,
+                            onSelect: () => send(b.id),
+                        })),
+                    ),
+                250,
+            );
+    };
+    /** a custom tonie of the file is changed, any other cover becomes a new custom tonie */
+    const mayCover = (x: FileEntry) => {
+        const model = x.tonieInfo?.model;
+        const custom = model && customModels.data?.some((m) => m.model === model);
+        return custom ? access.mayChangeModel(model) : access.canCreateModels;
+    };
 
     const pref =
         <T extends string>(key: string, set: (v: T) => void) =>
@@ -258,6 +296,8 @@ export function LibraryPage() {
     /** deletes files and folders (with content), asking for the custom tonies used only by them */
     const removeMany = async (xs: FileEntry[]) => {
         if (busy) return;
+        setBusy(true);
+        setStatus(t("library.checkingUse"));
         let count = 0;
         for (const x of xs)
             if (x.isDir)
@@ -265,6 +305,8 @@ export function LibraryPage() {
         const models = await tc
             .orphanModels(xs.map((x) => joinPath(path, x.name)))
             .catch(() => [] as string[]);
+        setStatus(null);
+        setBusy(false);
         const one = xs.length === 1 ? xs[0] : null;
         const gone = xs.map((x) => joinPath(path, x.name).replace(/^\//, ""));
         const users = new Set(
@@ -299,7 +341,8 @@ export function LibraryPage() {
         if (!ok) return;
         setBusy(true);
         let failed = 0;
-        for (const x of xs) {
+        for (const [i, x] of xs.entries()) {
+            setStatus(t("library.deletingN", { i: i + 1, n: xs.length, name: x.name }));
             const p = joinPath(path, x.name);
             await (
                 x.isDir
@@ -307,6 +350,7 @@ export function LibraryPage() {
                     : tc.fileDelete(p, false, "library", undefined, checked)
             ).catch(() => failed++);
         }
+        setStatus(null);
         setBusy(false);
         if (checked && models.length) {
             qc.invalidateQueries({ queryKey: ["customModels"] });
@@ -423,24 +467,42 @@ export function LibraryPage() {
         if (data) setText({ title: x.name, text: JSON.stringify(data, null, 2) });
     };
 
-    /** a copy of a playlist; it builds a TAF of its own */
-    const duplicateTap = async (x: FileEntry) => {
+    /** copies a playlist into a folder: the audio files stay where they are, the cover goes along */
+    const copyTap = async (x: FileEntry, target: string) => {
+        const sameFolder = trimSlashes(target) === trimSlashes(path);
         const name = await ui.prompt({
-            title: t("library.duplicatePlaylist"),
+            title: t("library.copyPlaylist"),
             label: t("common.name"),
-            value: `${stripExt(x.name)} (2).tap`,
+            value: sameFolder ? `${stripExt(x.name)} (2).tap` : x.name,
         });
         if (!name) return;
         const fileName = name.endsWith(".tap") ? name : name + ".tap";
-        if (!(await confirmReplace(ui, path, [fileName]))) return;
+        if (!(await confirmReplace(ui, target, [fileName]))) return;
         await ui.run(async () => {
             const tap = await tc.readTap(joinPath(path, x.name));
             const copy = {
                 ...tap,
                 audio_id: Math.floor(Date.now() / 1000),
-                filepath: "lib://" + joinPath(path, fileName + ".taf").replace(/^\//, ""),
+                filepath: "lib://" + joinPath(target, fileName + ".taf").replace(/^\//, ""),
             };
-            await tc.saveTap(copy, path, fileName);
+            await tc.saveTap(copy, target, fileName);
+            const models = await tc.customModels();
+            const source =
+                models.find((m) => m.model === x.tonieInfo?.model) ??
+                models.find((m) => m.audio_id.map(String).includes(String(tap.audio_id)));
+            if (!source || !access.canCreateModels) return;
+            // the cover is found by audio id and hash: those of the copy exist once it is built
+            const header = (await tc.buildTap(joinPath(target, fileName)))?.tafHeader;
+            if (!header) return ui.toast("error", t("library.coverNotCopied"));
+            const ids = [...new Set([String(header.audioId), String(copy.audio_id)])];
+            await tc.upsertModel({
+                ...source,
+                model: newModelId(source.series, new Set(models.map((m) => m.model.toLowerCase()))),
+                audio_id: ids,
+                hash: ids.map(() => header.sha1Hash),
+            });
+            qc.invalidateQueries({ queryKey: ["customModels"] });
+            invalidateTags();
         }, t("library.duplicated"));
         refresh();
     };
@@ -470,6 +532,12 @@ export function LibraryPage() {
                 hidden: !playable,
             },
             {
+                label: t("library.playOnBox"),
+                icon: <Radio size={17} />,
+                onSelect: () => playOnBox(p),
+                hidden: !tonieFile || !remoteBoxes.length,
+            },
+            {
                 label: t("common.assignToTonie"),
                 icon: <Disc3 size={17} />,
                 onSelect: () => setAssignFor(p),
@@ -482,10 +550,10 @@ export function LibraryPage() {
                 hidden: !isTap(x.name) || !writable,
             },
             {
-                label: t("library.duplicatePlaylist"),
+                label: t("library.copyPlaylist"),
                 icon: <Copy size={17} />,
-                onSelect: () => duplicateTap(x),
-                hidden: !isTap(x.name) || !writable,
+                onSelect: () => setCopyFor(x),
+                hidden: !isTap(x.name) || !anyFolderWritable,
             },
             {
                 label: t("library.showJson"),
@@ -514,7 +582,7 @@ export function LibraryPage() {
                 label: x.tonieInfo?.series ? t("library.changeCover") : t("library.setCover"),
                 icon: <ImagePlus size={17} />,
                 onSelect: () => setCoverFor({ mode: "cover", file: p }),
-                hidden: !tonieFile,
+                hidden: !tonieFile || !mayCover(x),
             },
             {
                 label: t("library.convertToTaf"),
@@ -1018,7 +1086,13 @@ export function LibraryPage() {
                 </div>
             )}
 
-            {sel.selecting && (
+            {status && (
+                <div className="select-bar" role="status">
+                    <Spinner small />
+                    <span className="count">{status}</span>
+                </div>
+            )}
+            {sel.selecting && !status && (
                 <div className="select-bar" role="toolbar">
                     <button
                         className="icon-btn"
@@ -1115,6 +1189,15 @@ export function LibraryPage() {
                 title={t("library.splitTafInto")}
                 onPick={(folder) => splitFor && runSplit(splitFor, folder)}
             />
+            <LibraryPicker
+                open={copyFor !== null}
+                onClose={() => setCopyFor(null)}
+                folderMode
+                canPick={mayWrite}
+                startPath={path}
+                title={t("library.copyPlaylistTo")}
+                onPick={(folder) => copyFor && copyTap(copyFor, folder)}
+            />
             <ModelEditor start={coverFor} onClose={() => setCoverFor(null)} onSaved={refresh} />
             <DownloadSheet
                 open={oggFor !== null}
@@ -1141,15 +1224,23 @@ export function LibraryPage() {
                 }}
                 actions={{
                     assign: () => details && setAssignFor(joinPath(path, details.name)),
-                    cover: () =>
-                        details &&
-                        setCoverFor({ mode: "cover", file: joinPath(path, details.name) }),
+                    cover:
+                        details && mayCover(details)
+                            ? () =>
+                                  setCoverFor({ mode: "cover", file: joinPath(path, details.name) })
+                            : undefined,
                     rename: () => details && rename(details),
                     move: () => details && setMoveFor([details]),
                     download: () => details && download(details),
                     downloadOgg: () => details && setOggFor(details),
                     editPlaylist: () =>
                         details && setPlaylist({ edit: joinPath(path, details.name) }),
+                    playOnBox: remoteBoxes.length
+                        ? () => details && playOnBox(joinPath(path, details.name))
+                        : undefined,
+                    copyPlaylist: anyFolderWritable
+                        ? () => details && setCopyFor(details)
+                        : undefined,
                     remove: () => details && remove(details),
                 }}
             />

@@ -18,7 +18,7 @@ const StepText = ({ text }: { text: string }) => (
     </>
 );
 
-const STEPS = { cc3200: 7, esp32: 6 };
+const STEPS = { cc3200: 6, esp32: 6 };
 
 const Steps = ({ chip }: { chip: "cc3200" | "esp32" }) => {
     const host = window.location.hostname;

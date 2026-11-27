@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import {
+    FolderOpen,
     Headphones,
     ListMusic,
     Lock,
@@ -14,34 +15,65 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { tc } from "../../api/tc";
+import type { CfwStatus } from "../../api/types";
 import {
     ago,
+    baseName,
     contentTitle,
     figureSubtitle,
     figureTitle,
     linkedContent,
     tagInfo,
+    stripExt,
     tagTitle,
 } from "../../lib/format";
-import { cfwMessage } from "../boxupdate/cfwMessages";
+import { cfwMessage, cfwThrow } from "../boxupdate/cfwMessages";
 import { t } from "../../lib/i18n";
 import { keys, useAllTags } from "../../lib/queries";
 import { Sheet } from "../../ui/Sheet";
 import { Row, SearchField, Slider, useUi } from "../../ui/kit";
 import { FigurePic } from "../../ui/FigurePic";
 import { TonieImage } from "../../ui/TonieImage";
+import { LibraryPicker } from "../library/LibraryPicker";
+
+export const useCfwStatus = (boxId: string, enabled = true) =>
+    useQuery({
+        queryKey: keys.cfwStatus(boxId),
+        queryFn: () => tc.cfwStatus(boxId),
+        refetchInterval: 2500,
+        enabled,
+    });
+
+/** a figure on the box: the remote control does not take it off */
+export const figureOnBox = (st: NonNullable<CfwStatus["status"]>) =>
+    st.state === "idleWithFigure" || (st.state !== "idle" && !st.remotePlay);
+
+export type PlaceTarget = { ruid: string } | { file: string };
+
+/** plays a tonie or a library file on the box; what the remote control plays is stopped first,
+ *  a figure on the box is not taken off */
+export async function placeOnBox(boxId: string, what: PlaceTarget) {
+    const state = async () => (await tc.cfwStatus(boxId)).status;
+    const now = await state();
+    if (now && figureOnBox(now)) throw new Error(t("boxes.figureOnBox"));
+    if (now && now.state !== "idle") {
+        await tc.cfwRemote(boxId, "stop").catch(cfwThrow);
+        for (let i = 0; (await state())?.state !== "idle"; i++) {
+            if (i === 16) throw new Error(t("boxes.commandFailed"));
+            await new Promise((done) => window.setTimeout(done, 500));
+        }
+    }
+    await tc.cfwRemote(boxId, "play", what).catch(cfwThrow);
+}
 
 /** remote control of a box with the custom firmware */
 export function RemoteControl({ boxId }: { boxId: string }) {
     const ui = useUi();
-    const status = useQuery({
-        queryKey: keys.cfwStatus(boxId),
-        queryFn: () => tc.cfwStatus(boxId),
-        refetchInterval: 2500,
-    });
+    const status = useCfwStatus(boxId);
     const tags = useAllTags();
     const [vol, setVol] = useState<number | null>(null);
     const [pick, setPick] = useState(false);
+    const [pickFile, setPickFile] = useState(false);
     const [filter, setFilter] = useState("");
     const refreshTimer = useRef(0);
 
@@ -62,6 +94,11 @@ export function RemoteControl({ boxId }: { boxId: string }) {
         }
         window.clearTimeout(refreshTimer.current);
         refreshTimer.current = window.setTimeout(() => status.refetch(), 1200);
+    };
+
+    const place = async (what: PlaceTarget) => {
+        await ui.run(() => placeOnBox(boxId, what));
+        status.refetch();
     };
 
     const st = status.data?.status;
@@ -99,14 +136,17 @@ export function RemoteControl({ boxId }: { boxId: string }) {
                 <TonieImage src={tag ? tagInfo(tag).picture : undefined} size={48} />
                 <div style={{ minWidth: 0, flex: 1 }}>
                     <div style={{ fontWeight: 650 }}>
-                        {tag
-                            ? tagTitle(tag)
-                            : st?.ruid
-                              ? st.ruid.toUpperCase()
-                              : t("boxes.noTonie")}
+                        {st?.file
+                            ? stripExt(baseName(st.file))
+                            : tag
+                              ? tagTitle(tag)
+                              : st?.ruid
+                                ? st.ruid.toUpperCase()
+                                : t("boxes.noTonie")}
                     </div>
                     <div className="small muted">
                         {stateText}
+                        {st?.remotePlay ? ` · ${t("boxes.remotePlay")}` : ""}
                         {st && st.chapter > 0
                             ? ` · ${t("common.chapterN", { n: st.chapter })}`
                             : ""}
@@ -220,6 +260,14 @@ export function RemoteControl({ boxId }: { boxId: string }) {
                     <SearchField value={filter} onChange={setFilter} />
                 </div>
                 <div className="list">
+                    <Row
+                        leading={<FolderOpen size={22} />}
+                        title={t("boxes.playFromLibrary")}
+                        onClick={() => {
+                            setPick(false);
+                            setPickFile(true);
+                        }}
+                    />
                     {choices.map((x) => (
                         <Row
                             key={x.ruid}
@@ -236,13 +284,19 @@ export function RemoteControl({ boxId }: { boxId: string }) {
                             }
                             onClick={() => {
                                 setPick(false);
-                                send("play", { ruid: x.ruid });
+                                place({ ruid: x.ruid });
                             }}
                             chevron={false}
                         />
                     ))}
                 </div>
             </Sheet>
+            <LibraryPicker
+                open={pickFile}
+                onClose={() => setPickFile(false)}
+                title={t("boxes.playFromLibrary")}
+                onPick={(source) => place({ file: source.replace(/^lib:\/\//, "") })}
+            />
         </div>
     );
 }

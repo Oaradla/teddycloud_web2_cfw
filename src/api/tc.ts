@@ -520,6 +520,8 @@ export const tc = {
         postJson<CfwResult>(`/api/cfw/deliver${q({ overlay: id })}`, { now: true }),
     cfwResume: () => getJson<(CfwResume & { ruid: string })[]>("/api/cfw/resume"),
     cfwTag: (ruid: string) => getJson<CfwTag>(`/api/cfw/tag${q({ ruid })}`),
+    /** the tags that have settings, with their kind */
+    cfwTags: () => getJson<{ tags: CfwTag[] }>("/api/cfw/tags"),
     cfwChooseResume: (ruid: string, branch: number) =>
         postJson<{ ok: boolean; message: string }>(
             `/api/cfw/resume/choose${q({ ruid, branch: String(branch) })}`,

@@ -10,6 +10,7 @@ export const keys = {
     boxState: (id: string) => ["boxState", id] as const,
     cfwBoxes: ["cfwBoxes"] as const,
     cfwResume: ["cfwResume"] as const,
+    cfwTags: ["cfwTags"] as const,
     cfwStatus: (id: string) => ["cfwStatus", id] as const,
     tags: (overlay: string) => ["tags", overlay] as const,
     allTags: ["allTags"] as const,
@@ -59,6 +60,17 @@ export const useResumeConflicts = () => {
         retry: false,
     });
     return new Set(data?.filter((r) => r.conflict).map((r) => r.ruid.toLowerCase()));
+};
+
+/** the event tags (ruid, lower case); empty while CFW support is off */
+export const useEventTags = () => {
+    const { data } = useQuery({
+        queryKey: keys.cfwTags,
+        queryFn: tc.cfwTags,
+        staleTime: 30_000,
+        retry: false,
+    });
+    return new Set(data?.tags.filter((x) => x.kind === "event").map((x) => x.ruid.toLowerCase()));
 };
 
 export const useCfwBox = (id: string): CfwBox | undefined => {

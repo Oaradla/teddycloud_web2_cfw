@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
     ArrowRightLeft,
     CheckCircle2,
+    Copy,
     Disc3,
     Download,
     FileAudio,
@@ -10,6 +11,7 @@ import {
     ListMusic,
     Pencil,
     Play,
+    Radio,
     Trash2,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -39,12 +41,17 @@ import { TonieImage } from "../../ui/TonieImage";
 
 export interface FileActions {
     assign: () => void;
-    cover: () => void;
+    /** missing when the user may not change the cover */
+    cover?: () => void;
     rename: () => void;
     move: () => void;
     download: () => void;
     downloadOgg: () => void;
     editPlaylist: () => void;
+    /** missing without a box the remote control reaches */
+    playOnBox?: () => void;
+    /** missing when the user may write no folder */
+    copyPlaylist?: () => void;
     remove: () => void;
 }
 
@@ -300,7 +307,23 @@ export function FileDetailsSheet({
                                 chevron
                             />
                         )}
-                        {tonieFile && (
+                        {tonieFile && actions.playOnBox && (
+                            <Row
+                                icon={<Radio size={17} />}
+                                title={t("library.playOnBox")}
+                                onClick={later(actions.playOnBox)}
+                                chevron
+                            />
+                        )}
+                        {isTap(file.name) && actions.copyPlaylist && (
+                            <Row
+                                icon={<Copy size={17} />}
+                                title={t("library.copyPlaylist")}
+                                onClick={later(actions.copyPlaylist)}
+                                chevron
+                            />
+                        )}
+                        {tonieFile && actions.cover && (
                             <Row
                                 icon={<ImagePlus size={17} />}
                                 title={

@@ -52,6 +52,7 @@ export function CfwTagSettings({ ruid, canEdit }: { ruid: string; canEdit: boole
             ui.toast("ok", t("common.saved"));
             shown.current = draft;
             qc.invalidateQueries({ queryKey: ["cfwTag", ruid] });
+            qc.invalidateQueries({ queryKey: ["cfwTags"] });
         }
     };
 

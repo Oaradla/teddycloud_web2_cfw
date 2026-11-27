@@ -61,7 +61,7 @@ import { TonieImage } from "../../ui/TonieImage";
 import { SettingRow } from "../settings/SettingControls";
 import { cfwSettingsFor } from "../settings/visibility";
 import { batteryInfo, remoteAvailable } from "./BoxesPage";
-import { RemoteControl } from "./RemoteControl";
+import { RemoteControl, figureOnBox, useCfwStatus } from "./RemoteControl";
 import { ShareSheet, useCanShare } from "../users/ShareSheet";
 
 export function BoxPage() {
@@ -78,6 +78,7 @@ export function BoxPage() {
     const [sharing, setSharing] = useState(false);
     const canShare = useCanShare();
     const access = useAccess();
+    const remote = useCfwStatus(id, remoteAvailable(cfw) && access.can("box", id, "box.cfw"));
     const tags = useAllTags();
     const settings = useSettings(id);
     const cfwEnabled = useSetting("cfw.enabled", id);
@@ -129,7 +130,11 @@ export function BoxPage() {
 
     const s = state.data;
     const online = Boolean(s?.online || cfw?.online);
-    const tag = s?.lastRuid ? tags.data?.find((x) => x.ruid === s.lastRuid) : undefined;
+    // with the remote control the box tells whether a figure is on it; otherwise as the server saw it
+    const live = remote.data?.remote ? remote.data.status : undefined;
+    const onBox = live ? figureOnBox(live) : online;
+    const shownRuid = live && onBox && live.ruid ? live.ruid.toLowerCase() : s?.lastRuid;
+    const tag = shownRuid ? tags.data?.find((x) => x.ruid === shownRuid) : undefined;
     const battery = batteryInfo(cfw);
     const opts = new Map<string, SettingOption>((settings.data ?? []).map((o) => [o.ID, o]));
     const opt = (k: string) => opts.get(k);
@@ -218,8 +223,8 @@ export function BoxPage() {
                 </div>
             </div>
 
-            {s?.lastRuid && (
-                <Section title={online ? t("boxes.onTheBox") : t("boxes.lastTonie")}>
+            {shownRuid && (
+                <Section title={onBox ? t("boxes.onTheBox") : t("boxes.lastTonie")}>
                     <Row
                         leading={
                             tag ? (
@@ -230,18 +235,18 @@ export function BoxPage() {
                                 <TonieImage size={56} />
                             )
                         }
-                        title={tag ? figureTitle(tag) : s.lastRuid.toUpperCase()}
+                        title={tag ? figureTitle(tag) : shownRuid.toUpperCase()}
                         sub={[
                             tag
                                 ? linkedContent(tag)
                                     ? "→ " + contentTitle(linkedContent(tag)!)
                                     : figureSubtitle(tag)
                                 : "",
-                            s.lastRuidTime ? ago(s.lastRuidTime) : "",
+                            !(live && onBox) && s?.lastRuidTime ? ago(s.lastRuidTime) : "",
                         ]
                             .filter(Boolean)
                             .join(" · ")}
-                        to={`/tonie/${s.lastRuid}?box=${id}`}
+                        to={`/tonie/${shownRuid}?box=${id}`}
                         right={
                             tag && canPlayTag(tag) ? (
                                 <button

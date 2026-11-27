@@ -1,28 +1,29 @@
 import { useQueryClient } from "@tanstack/react-query";
 import {
-    ArrowDown,
-    ArrowUp,
+    ArrowDownWideNarrow,
     CheckCircle2,
     Disc3,
     FileAudio,
     Folder,
     FolderOpen,
-    ImagePlus,
+    GripVertical,
     Trash2,
     UploadCloud,
 } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { tc } from "../../api/tc";
 import { baseName, bytes, isAudio, joinPath, parentPath, stripExt } from "../../lib/format";
 import { t } from "../../lib/i18n";
-import { shrinkImage } from "../../lib/image";
-import { newModelId } from "../models/ModelEditor";
+import { CoverPicker } from "../models/CoverPicker";
+import { saveAlbumModel, uploadCover } from "../models/albumModel";
 import { confirmReplace } from "./confirmReplace";
 import { BrowserEncodeError, uploadAudio, uploadEntry } from "./uploadAudio";
 import { useAccess } from "../../lib/access";
 import { useInvalidateTags, useSetting } from "../../lib/queries";
 import { Notice, Page, Row, Section, Segmented, useUi } from "../../ui/kit";
+import { useDragSort } from "../../ui/useDragSort";
+import { byTrackNumber, readTrackNumber } from "../../lib/trackNumber";
 import { LibraryPicker } from "../library/LibraryPicker";
 import { TagPicker } from "../tonies/TagPicker";
 
@@ -55,8 +56,7 @@ export function UploadPage() {
     const [assign, setAssign] = useState(false);
     const [doneFolder, setDoneFolder] = useState<string | null>(null);
     const [cover, setCover] = useState<File | null>(null);
-    const coverUrl = useMemo(() => (cover ? URL.createObjectURL(cover) : ""), [cover]);
-    const coverInput = useRef<HTMLInputElement>(null);
+    const [series, setSeries] = useState("");
     const input = useRef<HTMLInputElement>(null);
     const nextId = useRef(1);
     const running = useRef(false);
@@ -112,31 +112,23 @@ export function UploadPage() {
         let pic = "";
         if (picture) {
             try {
-                const small = await shrinkImage(picture, picture.name).catch(() => picture);
-                const fileName = `${Date.now().toString(36)}-${small.name.replace(/[^\w.-]+/g, "_")}`;
-                await tc.uploadCustomImage(new File([small], fileName, { type: small.type }));
-                pic = `/custom_img/${fileName}`;
+                pic = await uploadCover(picture);
             } catch {
                 // the chapter names are saved anyway
                 ui.toast("error", t("upload.coverNotSaved"), t("common.imageFolderReadOnly"));
             }
         }
-        const models = await tc.customModels().catch(() => []);
-        const model = newModelId(title, new Set(models.map((m) => m.model.toLowerCase())));
         // the playlist too, by its own audio id: the album TAF is only built from it and may go
         const tap = tapPath ? await tc.readTap(tapPath).catch(() => null) : null;
         const ids = [String(header.audioId)];
-        if (tap?.audio_id && String(tap.audio_id) !== ids[0]) ids.push(String(tap.audio_id));
-        await tc.upsertModel({
-            model,
-            audio_id: ids,
-            hash: ids.map(() => header.sha1Hash),
-            title: title.trim(),
-            series: title.trim(),
-            episodes: "",
+        if (tap?.audio_id) ids.push(String(tap.audio_id));
+        // with a series the name is its episode
+        await saveAlbumModel({
+            ids,
+            hash: header.sha1Hash,
+            series: series.trim() || title.trim(),
+            episodes: series.trim() ? title.trim() : "",
             tracks: titles,
-            language: "de-de",
-            category: "audio-play",
             pic,
         });
         qc.invalidateQueries({ queryKey: ["customModels"] });
@@ -144,14 +136,24 @@ export function UploadPage() {
         invalidateTags();
     };
 
-    const moveItem = (i: number, d: number) =>
+    const sorter = useDragSort(items.length, (from, to) =>
         setItems((cur) => {
             const next = [...cur];
-            const j = i + d;
-            if (j < 0 || j >= next.length) return cur;
-            [next[i], next[j]] = [next[j], next[i]];
+            next.splice(to, 0, ...next.splice(from, 1));
             return next;
-        });
+        }),
+    );
+
+    /** the order the files' tags give (disc and track number) */
+    const sortByTrackNumber = async () => {
+        const list = items;
+        const numbers = await Promise.all(
+            list.map((i) => readTrackNumber(i.file).catch(() => null)),
+        );
+        if (!numbers.some(Boolean)) return ui.toast("info", t("upload.noTrackNumbers"));
+        // only when nothing was added or removed meanwhile
+        setItems((cur) => (cur === list ? byTrackNumber(list, numbers) : cur));
+    };
 
     const start = async () => {
         // the state updates later: a ref stops a second click at once
@@ -210,7 +212,7 @@ export function UploadPage() {
                     result = await uploadAudio({ ...job, encoder: "server" }, step);
                 }
                 // picture and chapter names: an album cover model linked to the TAF
-                if ((cover || items.length > 1) && access.canCreateModels) {
+                if ((cover || series.trim() || items.length > 1) && access.canCreateModels) {
                     step(t("upload.savingCover"), 1);
                     try {
                         await saveAlbum(
@@ -230,6 +232,7 @@ export function UploadPage() {
             }
             setItems([]);
             setName("");
+            setSeries("");
             setCover(null);
         } catch (e) {
             ui.toast("error", t("upload.uploadFailed"), String((e as Error).message));
@@ -379,69 +382,47 @@ export function UploadPage() {
                             </div>
                         )}
                         {!plain && access.canCreateModels && (
-                            <div className="list" style={{ marginBottom: 14 }}>
-                                <Row
-                                    leading={
-                                        cover ? (
-                                            <img
-                                                src={coverUrl}
-                                                alt=""
-                                                style={{
-                                                    width: 48,
-                                                    height: 48,
-                                                    objectFit: "cover",
-                                                    borderRadius: 10,
-                                                }}
-                                            />
-                                        ) : (
-                                            <span className="file-icon">
-                                                <ImagePlus size={20} />
-                                            </span>
-                                        )
-                                    }
-                                    title={cover ? t("upload.coverChosen") : t("upload.addCover")}
-                                    sub={cover ? cover.name : t("upload.addCoverHint")}
-                                    onClick={() => coverInput.current?.click()}
-                                    right={
-                                        cover ? (
-                                            <button
-                                                className="icon-btn muted"
-                                                aria-label={t("common.remove")}
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    setCover(null);
-                                                }}
-                                            >
-                                                <Trash2 size={18} />
-                                            </button>
-                                        ) : undefined
-                                    }
-                                    chevron={!cover}
+                            <>
+                                <div className="field">
+                                    <label>{t("upload.series")}</label>
+                                    <input
+                                        className="input"
+                                        value={series}
+                                        onChange={(e) => setSeries(e.target.value)}
+                                        placeholder={t("upload.seriesPlaceholder")}
+                                    />
+                                    <div className="hint">{t("upload.seriesHint")}</div>
+                                </div>
+                                <CoverPicker
+                                    value={cover}
+                                    onChange={(c) => setCover(c instanceof File ? c : null)}
                                 />
-                                <input
-                                    ref={coverInput}
-                                    type="file"
-                                    accept="image/*"
-                                    className="hidden-input"
-                                    onChange={(e) => {
-                                        setCover(e.target.files?.[0] ?? null);
-                                        e.target.value = "";
-                                    }}
-                                />
-                            </div>
+                            </>
                         )}
                         <div className="section-head">
                             <h2 className="section-title">
                                 {!plain ? t("upload.chaptersInOrder") : t("upload.files")} (
                                 {items.length})
                             </h2>
-                            <button className="btn ghost small" onClick={() => setItems([])}>
-                                {t("common.clear")}
-                            </button>
+                            <div className="row-gap">
+                                {!plain && items.length > 1 && (
+                                    <button className="btn ghost small" onClick={sortByTrackNumber}>
+                                        <ArrowDownWideNarrow size={16} />
+                                        {t("upload.sortByTrackNumber")}
+                                    </button>
+                                )}
+                                <button className="btn ghost small" onClick={() => setItems([])}>
+                                    {t("common.clear")}
+                                </button>
+                            </div>
                         </div>
                         <div className="list">
                             {items.map((it, i) => (
-                                <div key={it.id} className="row">
+                                <div
+                                    key={it.id}
+                                    data-sort-index={i}
+                                    className={`row${sorter.dragging === i ? " dragging" : ""}`}
+                                >
                                     {!plain ? (
                                         <span className="track-no">{i + 1}</span>
                                     ) : (
@@ -472,25 +453,16 @@ export function UploadPage() {
                                         )}
                                         <div className="row-sub">{bytes(it.file.size)}</div>
                                     </div>
-                                    {!plain && (
-                                        <>
-                                            <button
-                                                className="icon-btn muted"
-                                                onClick={() => moveItem(i, -1)}
-                                                disabled={i === 0}
-                                                aria-label={t("common.moveUp")}
-                                            >
-                                                <ArrowUp size={18} />
-                                            </button>
-                                            <button
-                                                className="icon-btn muted"
-                                                onClick={() => moveItem(i, 1)}
-                                                disabled={i === items.length - 1}
-                                                aria-label={t("common.moveDown")}
-                                            >
-                                                <ArrowDown size={18} />
-                                            </button>
-                                        </>
+                                    {!plain && items.length > 1 && (
+                                        <span
+                                            {...sorter.handle(i)}
+                                            className="icon-btn muted drag-handle"
+                                            role="button"
+                                            aria-label={t("upload.dragToMove")}
+                                            title={t("upload.dragToMove")}
+                                        >
+                                            <GripVertical size={18} />
+                                        </span>
                                     )}
                                     <button
                                         className="icon-btn muted"

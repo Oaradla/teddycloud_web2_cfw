@@ -55,7 +55,7 @@ import { ChapterTime, ErrorBox, Loading, Page, Row, Section, SwitchRow, useUi } 
 import { FigurePic } from "../../ui/FigurePic";
 import { TonieImage } from "../../ui/TonieImage";
 import { remoteAvailable } from "../boxes/BoxesPage";
-import { cfwThrow } from "../boxupdate/cfwMessages";
+import { placeOnBox } from "../boxes/RemoteControl";
 import { DownloadSheet } from "../library/DownloadSheet";
 import { LibraryPicker } from "../library/LibraryPicker";
 import { CfwTagSettings } from "./CfwTagSettings";
@@ -192,10 +192,7 @@ function TonieDetail({
 
     const playOnBox = () => {
         const send = (id: string) =>
-            ui.run(
-                () => tc.cfwRemote(id, "play", { ruid: tag.ruid }).catch(cfwThrow),
-                t("tonies.commandSent"),
-            );
+            ui.run(() => placeOnBox(id, { ruid: tag.ruid }), t("tonies.commandSent"));
         if (remoteBoxes.length === 1) send(remoteBoxes[0].id);
         else
             ui.actions(
@@ -275,6 +272,8 @@ function TonieDetail({
                     <div className="badges">
                         {tag.source ? (
                             <span className="badge ok">{t("tonies.ownContent")}</span>
+                        ) : isEvent ? (
+                            <span className="badge">{t("tonies.cfwKindEvent")}</span>
                         ) : tag.valid ? (
                             <span className="badge">{t("tonies.original")}</span>
                         ) : (
