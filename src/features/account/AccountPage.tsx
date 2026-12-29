@@ -16,6 +16,7 @@ import { useAccess } from "../../lib/access";
 import { ago } from "../../lib/format";
 import { t } from "../../lib/i18n";
 import { persister } from "../../lib/persist";
+import { browserName } from "../../lib/userAgent";
 import { Sheet } from "../../ui/Sheet";
 import { Empty, Notice, Page, Row, Section, SwitchRow, useUi } from "../../ui/kit";
 
@@ -190,30 +191,6 @@ export function AccountPage() {
         </Page>
     );
 }
-
-const browserName = (ua: string) => {
-    const os = /iPhone|iPad/.test(ua)
-        ? "iOS"
-        : /Android/.test(ua)
-          ? "Android"
-          : /Mac OS/.test(ua)
-            ? "macOS"
-            : /Windows/.test(ua)
-              ? "Windows"
-              : /Linux/.test(ua)
-                ? "Linux"
-                : "";
-    const b = /Edg\//.test(ua)
-        ? "Edge"
-        : /Firefox\//.test(ua)
-          ? "Firefox"
-          : /Chrome\//.test(ua)
-            ? "Chrome"
-            : /Safari\//.test(ua)
-              ? "Safari"
-              : ua.split(" ")[0] || "?";
-    return os ? `${b} · ${os}` : b;
-};
 
 /** new password: the own (with the current one) or, for managers, of another user */
 export function PasswordSheet({
