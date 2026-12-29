@@ -832,6 +832,14 @@
                 "label": "Maximale Stream-Dateigröße",
                 "description": "Die Box legt für jeden Stream eine leere Datei dieser Größe an. Bei 10 Streaming-Tonies belegt sie also bis zu 10 × 240 MB. Ist die Datei voll, stoppt die Box, und der Tag muss neu aufgelegt werden. Darf kein Vielfaches von 4096 sein. Standard: 251.658.239 (240 MB, etwa 6 h)."
             },
+            "encode_stream_in_ram": {
+                "label": "Alle Streams im RAM",
+                "description": "Den Stream jedes Streaming-Tonies im RAM statt in einer Datei im Content-Ordner halten. Die Streams virtueller Tonies (die die Fernsteuerung einer Box abspielt) liegen immer nur im RAM, auch wenn dies ausgeschaltet ist. Nur bei aktivierter CFW-Unterstützung (cfw.enabled); ohne sie geht jeder Stream in seine Datei."
+            },
+            "encode_stream_ram_size": {
+                "label": "Stream-RAM pro Box",
+                "description": "Bytes RAM, die der im RAM gehaltene Stream einer Box belegen darf: So weit arbeitet der Encoder der Box voraus, und eine Box, deren Verbindung abgebrochen ist, kann innerhalb dieses Bereichs weitermachen. Wird auf ein Vielfaches von 4096 abgerundet. Standard: 4 MB, etwa 5 Minuten bei 96 kbit/s. Nur bei aktivierter CFW-Unterstützung."
+            },
             "encode_use_frontend": {
                 "label": "Im Browser kodieren",
                 "description": "Im Browser statt auf dem Server kodieren (braucht einen aktuellen Browser mit WebAssembly)"
@@ -932,6 +940,10 @@
                 "label": "Akku-Protokoll",
                 "description": "Jede Akkumeldung der Box an cfw/battery/<box>.csv im Konfigurationsverzeichnis anhängen, für eine spätere Ladestandsanzeige"
             },
+            "cfw_charger_topic": {
+                "label": "Steckdose der Ladestation",
+                "description": "MQTT-Thema einer Steckdose, die den Verbrauch der Ladestation misst, z. B. zigbee2mqtt/<Name>. TeddyCloud erkennt damit, wann eine Box voll ist, und lernt ihre Ladedauer. Braucht MQTT; für eine Ladestation, die Boxen dürfen sich abwechseln"
+            },
             "cfw_setup_page_update": {
                 "label": "Setup-Seite aktualisieren",
                 "description": "Die Setup-Seite der Firmware, die eine Box gerade ausführt, oder die Standard-Setup-Seite an Boxen mit Custom Firmware ausliefern; aus: die Seite auf der Karte der Box bleibt, wie sie ist"
@@ -940,9 +952,17 @@
                 "label": "Globales Fortsetzen für alle Tonies",
                 "description": "Jeder Tonie spielt auf jeder Box dort weiter, wo er auf einer anderen gestoppt wurde, als wäre „Globales Fortsetzen“ bei jedem eingeschaltet; ein Tonie behält den Wert, der in seinen eigenen Einstellungen gesetzt ist. Live-Inhalte und Streams sind ausgenommen"
             },
+            "cfw_fast_tls": {
+                "label": "Schnellere Verbindung der Box",
+                "description": "CC3200-Boxen, auch mit Original-Firmware, verbinden sich mit RSA-Schlüsseltausch, der ihren Netzwerkchip weniger kostet als der mit elliptischen Kurven. Die Verbindung hat dann keine Forward Secrecy: Wer sie aufzeichnet und später an den Schlüssel des Servers kommt, kann sie lesen. Andere Clients behalten ihre Verschlüsselung"
+            },
             "cfw_event_image": {
                 "label": "Bild für Event-Tags",
                 "description": "Bild, das bei einem Tonie, der ein Event-Tag ist, statt des Bilds seines Inhalts erscheint"
+            },
+            "cfw_stream_image": {
+                "label": "Bild für Streams",
+                "description": "Bild des versteckten Tonies einer URL, die die Fernsteuerung abspielt; er erscheint mit dem Namen Stream"
             },
             "cfw_event_notice_language": {
                 "label": "Sprache der Event-Ansage",
@@ -1490,6 +1510,40 @@
         "removeBoxHint": "Löscht die Einstellungen dieser Box. Meldet sie sich wieder, erscheint sie als neue Box.",
         "removeBoxTitle": "{{name}} entfernen?",
         "boxRemoved": "Box entfernt"
+    },
+    "battery": {
+        "open": "Antippen: Laufzeit und Akkutest",
+        "title": "Akku: {{name}}",
+        "capacity": "Laufzeit mit vollem Akku",
+        "notMeasured": "noch nicht gemessen",
+        "charge": "Ladung jetzt (geschätzt)",
+        "since": "Akku getauscht",
+        "runs": "Gemessen von voll bis leer",
+        "charges": "Gemessene Ladungen von leer bis voll",
+        "worn": "Der letzte volle Durchlauf dauerte nur {{percent}} % des längsten. Der Akku ist vielleicht verbraucht.",
+        "early": "Der Akku wurde viel früher leer als erwartet ({{percent}} % der Laufzeit fehlten).",
+        "intro": "Der Test misst, wie lange diese Box mit vollem Akku läuft. Die Box mindestens 3 Stunden laden, den Test starten, solange sie auf der Ladestation steht, und sie dann herunternehmen. Sie spielt ein unhörbar leises Rauschen, bis sie von selbst ausgeht; das kann 10 Stunden und länger dauern. Danach passen Prozentanzeige und Restlaufzeit zu dieser Box. Ist die Box auf der Station ausgegangen, ein Ohr drücken und warten, bis sie online ist.",
+        "start": "Akkutest starten",
+        "chargeFirst": "Der Akku ist nicht voll. Die Box zuerst auf die Ladestation stellen.",
+        "waiting": "Die Box jetzt von der Ladestation nehmen: Der Test startet dann von selbst.",
+        "running": "Der Test läuft seit {{time}}",
+        "runningHint": "Die Box in Ruhe lassen, bis sie von selbst ausgeht, und nicht laden. Etwas anderes abzuspielen schadet nicht.",
+        "notPlaying": "Die Box spielt gerade nicht. Sie wird alle paar Minuten erneut dazu aufgefordert; bleibt sie still, die Figur wegnehmen und die Verbindung prüfen.",
+        "done": "Test fertig: Die Box lief {{time}}.",
+        "charged": "Der Test endete vorzeitig, weil die Box auf die Ladestation gestellt wurde.",
+        "notFull": "Der Akku war beim Herunternehmen nicht voll. Länger laden und neu starten.",
+        "cancel": "Test abbrechen",
+        "newBattery": "Neuer Akku eingebaut",
+        "newBatteryHint": "Vergisst, was über den alten Akku gelernt wurde. Danach die Box ganz laden und den Akkutest einmal durchführen.",
+        "newBatteryOk": "Vergessen und neu beginnen",
+        "full": "Akku voll",
+        "chargeLeft": "Lädt, noch etwa {{time}}",
+        "charging": "Lädt. Die Restzeit erscheint, sobald eine ganze Ladung gemessen ist.",
+        "card": "SD-Karte",
+        "cardFree": "{{free}} von {{total}} frei. Wird sie voll, löscht die Box die ältesten Inhalte selbst.",
+        "cardUnknown": "Der freie Platz ist noch nicht bekannt. Die Box zählt ihn, sobald sie kurz nichts zu tun hat.",
+        "cardErrors": "Fehlgeschlagene Zugriffe: {{read}} beim Lesen, {{write}} beim Schreiben, zuletzt {{time}}",
+        "cardWarning": "Die SD-Karte ist vielleicht defekt. Am besten bald ersetzen."
     },
     "models": {
         "customModelsHint": "Figuren, die es nicht in der offiziellen Liste gibt: mit Bild, Titel und Kapitelnamen.",
@@ -2464,6 +2518,8 @@
         "CFW support is off (cfw.enabled)": "CFW-Unterstützung ist ausgeschaltet (cfw.enabled)",
         "the box cannot be reached now": "Die Box ist gerade nicht erreichbar",
         "no battery log for this box": "Kein Akku-Protokoll für diese Box",
+        "the battery is not full": "Der Akku ist nicht voll",
+        "the firmware of the box has no battery test": "Die Firmware der Box kennt den Akkutest nicht",
         "no release package with a card tree for this build": "Kein Release-Paket mit Kartenbaum für diesen Build",
         "invalid JSON": "Ungültiges JSON",
         "ruid missing or invalid": "Tag-ID fehlt oder ist ungültig",

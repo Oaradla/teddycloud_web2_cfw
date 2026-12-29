@@ -7,6 +7,7 @@ import type {
     Box,
     BoxModel,
     BoxState,
+    CfwBatteryTest,
     CfwBox,
     CfwChannel,
     CfwFirmware,
@@ -448,6 +449,10 @@ export const tc = {
             command,
             ...extra,
         }),
+    cfwBatteryTest: (id: string) =>
+        getJson<CfwBatteryTest>(`/api/cfw/battery/test${q({ overlay: id })}`),
+    cfwBatteryTestAction: (id: string, action: "start" | "cancel" | "newBattery") =>
+        postJson<CfwResult>(`/api/cfw/battery/test${q({ overlay: id })}`, { action }),
     cfwFirmware: () => getJson<CfwFirmware>("/api/cfw/firmware"),
     /** the name or address under which the boxes reach this server (Host header of the last box request; empty if none yet) */
     cfwBoxHost: () => getJson<{ host: string; apiPort: number }>("/api/cfw/boxHost"),

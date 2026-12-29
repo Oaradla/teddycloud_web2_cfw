@@ -6,6 +6,7 @@ import {
     ExternalLink,
     FileKey,
     Lock,
+    MemoryStick,
     Ear,
     Hand,
     Headphones,
@@ -27,7 +28,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { tc } from "../../api/tc";
-import type { SettingOption } from "../../api/types";
+import type { CfwCard, SettingOption } from "../../api/types";
 import {
     ago,
     contentTitle,
@@ -37,7 +38,7 @@ import {
     linkedContent,
 } from "../../lib/format";
 import { useAccess } from "../../lib/access";
-import { t } from "../../lib/i18n";
+import { lang, t } from "../../lib/i18n";
 import { canPlayTag, tagPlayItem } from "../../lib/play";
 import {
     keys,
@@ -60,9 +61,58 @@ import { FigurePic } from "../../ui/FigurePic";
 import { TonieImage } from "../../ui/TonieImage";
 import { SettingRow } from "../settings/SettingControls";
 import { cfwSettingsFor } from "../settings/visibility";
-import { batteryInfo, remoteAvailable } from "./BoxesPage";
+import { BatterySheet } from "./BatterySheet";
+import { BatteryBadge, CardBadge, batteryInfo, remoteAvailable } from "./BoxesPage";
+import { cardUsedPercent, cardWarning, gigabytes } from "./card";
 import { RemoteControl, figureOnBox, useCfwStatus } from "./RemoteControl";
 import { ShareSheet, useCanShare } from "../users/ShareSheet";
+
+/** how full the SD card is, with a warning when its transfers keep failing */
+function CardRow({ card }: { card: CfwCard }) {
+    const used = cardUsedPercent(card);
+    const warning = cardWarning(card);
+    return (
+        <Row
+            icon={<MemoryStick size={17} />}
+            title={t("battery.card")}
+            value={used !== undefined ? `${used} %` : gigabytes(card.totalMb, lang())}
+            sub={
+                <>
+                    {used !== undefined && (
+                        <div className="card-bar">
+                            <span
+                                style={{
+                                    width: `${used}%`,
+                                    background: warning ? "var(--warn)" : undefined,
+                                }}
+                            />
+                        </div>
+                    )}
+                    <div>
+                        {card.freeMb !== undefined
+                            ? t("battery.cardFree", {
+                                  free: gigabytes(card.freeMb, lang()),
+                                  total: gigabytes(card.totalMb, lang()),
+                              })
+                            : t("battery.cardUnknown")}
+                    </div>
+                    {card.readErrors + card.writeErrors > 0 && (
+                        <div>
+                            {t("battery.cardErrors", {
+                                read: card.readErrors,
+                                write: card.writeErrors,
+                                time: dateTime(card.errorTime * 1000),
+                            })}
+                        </div>
+                    )}
+                    {warning && (
+                        <div style={{ color: "var(--warn)" }}>{t("battery.cardWarning")}</div>
+                    )}
+                </>
+            }
+        />
+    );
+}
 
 export function BoxPage() {
     const { id = "" } = useParams();
@@ -76,6 +126,7 @@ export function BoxPage() {
     const models = useBoxModels();
     const [modelOpen, setModelOpen] = useState(false);
     const [sharing, setSharing] = useState(false);
+    const [batteryOpen, setBatteryOpen] = useState(false);
     const canShare = useCanShare();
     const access = useAccess();
     const remote = useCfwStatus(id, remoteAvailable(cfw) && access.can("box", id, "box.cfw"));
@@ -136,6 +187,10 @@ export function BoxPage() {
     const shownRuid = live && onBox && live.ruid ? live.ruid.toLowerCase() : s?.lastRuid;
     const tag = shownRuid ? tags.data?.find((x) => x.ruid === shownRuid) : undefined;
     const battery = batteryInfo(cfw);
+    // the server knows the battery test, and the user may start it
+    const batteryTest = Boolean(
+        cfw?.battery?.test && remoteAvailable(cfw) && access.can("box", id, "box.cfw"),
+    );
     const opts = new Map<string, SettingOption>((settings.data ?? []).map((o) => [o.ID, o]));
     const opt = (k: string) => opts.get(k);
     const useCfwSettings = cfwSettingsFor({
@@ -206,12 +261,8 @@ export function BoxPage() {
                             <span className={`dot ${online ? "ok" : ""}`} />
                             {online ? t("boxes.online") : t("boxes.offline")}
                         </span>
-                        {battery && (
-                            <span className={`badge ${battery.cls}`} title={battery.volts}>
-                                {battery.icon}
-                                {battery.text}
-                            </span>
-                        )}
+                        {battery && <BatteryBadge battery={battery} />}
+                        <CardBadge cfw={cfw} />
                         {cfw?.isCfw && <span className="badge accent">CFW</span>}
                         {apiAccess.data === "false" && (
                             <span className="badge danger">
@@ -479,18 +530,39 @@ export function BoxPage() {
                                   : battery.volts
                         }
                         sub={
-                            battery.age
-                                ? t("boxes.batteryAsOf", { when: battery.age })
-                                : battery.station
-                                  ? t("boxes.batteryCharging")
-                                  : battery.remaining
-                                    ? t("boxes.batteryRemaining", { time: battery.remaining })
-                                    : battery.percent !== undefined && !battery.learned
-                                      ? t("boxes.batteryLearning")
-                                      : undefined
+                            <>
+                                {battery.warning && (
+                                    <div style={{ color: "var(--warn)" }}>
+                                        {t(`battery.${battery.warning.kind}`, {
+                                            percent: battery.warning.percent,
+                                        })}
+                                    </div>
+                                )}
+                                {battery.charging === "full"
+                                    ? t("battery.full")
+                                    : battery.chargeLeft
+                                      ? t("battery.chargeLeft", { time: battery.chargeLeft })
+                                      : battery.charging
+                                        ? t("battery.charging")
+                                        : battery.age
+                                          ? t("boxes.batteryAsOf", { when: battery.age })
+                                          : battery.station
+                                            ? t("boxes.batteryCharging")
+                                            : battery.remaining
+                                              ? t("boxes.batteryRemaining", {
+                                                    time: battery.remaining,
+                                                })
+                                              : battery.percent !== undefined && !battery.learned
+                                                ? t("boxes.batteryLearning")
+                                                : null}
+                                {batteryTest && <div>{t("battery.open")}</div>}
+                            </>
                         }
+                        onClick={batteryTest ? () => setBatteryOpen(true) : undefined}
+                        chevron={batteryTest}
                     />
                 )}
+                {cfw?.card && <CardRow card={cfw.card} />}
                 <Row
                     icon={<Info size={17} />}
                     title={t("boxes.boxId")}
@@ -543,6 +615,14 @@ export function BoxPage() {
                     />
                 ) : null}
             </Section>
+            {batteryTest && (
+                <BatterySheet
+                    boxId={id}
+                    boxName={box.boxName || box.ID}
+                    open={batteryOpen}
+                    onClose={() => setBatteryOpen(false)}
+                />
+            )}
             <BoxModelSheet box={box} open={modelOpen} onClose={() => setModelOpen(false)} />
             <ShareSheet
                 target={sharing ? { type: "box", id, title: box.boxName || box.ID } : null}
