@@ -1017,6 +1017,9 @@
             "cloud_failed": "Failed cloud requests"
         },
         "reloadToniesJson": "Reload tonies.json",
+        "updateToniesJson": "Update tonies.json",
+        "updateToniesJsonHint": "Downloads the newest list of tonies from the internet",
+        "toniesJsonUpdateStarted": "Update started",
         "restartServer": "Restart TeddyCloud",
         "restartServerText": "Boxes lose their connection briefly.",
         "restart": "Restart",

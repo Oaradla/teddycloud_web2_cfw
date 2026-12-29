@@ -184,6 +184,15 @@ export function SystemPage() {
             </Section>
             <Section title={t("common.actions")}>
                 <Row
+                    icon={<DownloadIcon size={17} />}
+                    title={t("more.updateToniesJson")}
+                    sub={t("more.updateToniesJsonHint")}
+                    onClick={() =>
+                        ui.run(() => tc.updateToniesJson(), t("more.toniesJsonUpdateStarted"))
+                    }
+                    chevron={false}
+                />
+                <Row
                     icon={<RefreshCw size={17} />}
                     title={t("more.reloadToniesJson")}
                     onClick={() => ui.run(() => tc.reloadToniesJson(), t("common.done"))}

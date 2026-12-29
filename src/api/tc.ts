@@ -130,6 +130,8 @@ export const tc = {
     renameModel: (fromModel: string, toModel: string) =>
         postJson("/api/toniesCustomJsonRename", { fromModel, toModel, updateContentJson: true }),
     reloadToniesJson: () => getText("/api/toniesJsonReload"),
+    /** downloads it from the internet and reads it; the server answers before it is done */
+    updateToniesJson: () => getText("/api/toniesJsonUpdate"),
     /** the audio ids and hashes of a figure, from the custom models and tonies.json (a few MB, fetched on demand) */
     modelAudio: async (model: string) => {
         const lists = await Promise.all([

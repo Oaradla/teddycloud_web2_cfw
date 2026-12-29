@@ -1888,6 +1888,9 @@
             "cloud_failed": "Fehlgeschlagene Cloudanfragen"
         },
         "reloadToniesJson": "tonies.json neu laden",
+        "updateToniesJson": "tonies.json aktualisieren",
+        "updateToniesJsonHint": "Lädt die neueste Liste der Tonies aus dem Internet",
+        "toniesJsonUpdateStarted": "Aktualisierung gestartet",
         "restartServer": "TeddyCloud neu starten",
         "restartServerText": "Boxen verlieren kurz die Verbindung.",
         "restart": "Neu starten",
