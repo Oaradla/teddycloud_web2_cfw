@@ -1541,7 +1541,7 @@
         "charging": "Lädt. Die Restzeit erscheint, sobald eine ganze Ladung gemessen ist.",
         "card": "SD-Karte",
         "cardFree": "{{free}} von {{total}} frei. Wird sie voll, löscht die Box die ältesten Inhalte selbst.",
-        "cardUnknown": "Die Box kennt den freien Platz noch nicht.",
+        "cardUnknown": "Der freie Platz ist noch nicht bekannt. Die Box zählt ihn, sobald sie kurz nichts zu tun hat.",
         "cardErrors": "Fehlgeschlagene Zugriffe: {{read}} beim Lesen, {{write}} beim Schreiben, zuletzt {{time}}",
         "cardWarning": "Die SD-Karte ist vielleicht defekt. Am besten bald ersetzen."
     },

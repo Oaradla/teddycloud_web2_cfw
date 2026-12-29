@@ -887,7 +887,7 @@
         "charging": "Cargando. El tiempo restante aparece cuando se haya medido una carga completa.",
         "card": "Tarjeta SD",
         "cardFree": "{{free}} de {{total}} libres. Cuando se llena, la caja borra sola los contenidos más antiguos.",
-        "cardUnknown": "La caja aún no conoce el espacio libre.",
+        "cardUnknown": "Aún no se conoce el espacio libre. La caja lo calcula en cuanto está un momento inactiva.",
         "cardErrors": "Accesos fallidos: {{read}} de lectura, {{write}} de escritura, el último {{time}}",
         "cardWarning": "La tarjeta SD puede estar fallando. Conviene cambiarla pronto."
     },

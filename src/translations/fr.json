@@ -887,7 +887,7 @@
         "charging": "En charge. Le temps restant s'affiche dès qu'une charge complète a été mesurée.",
         "card": "Carte SD",
         "cardFree": "{{free}} libres sur {{total}}. Quand elle est pleine, la box supprime elle-même les contenus les plus anciens.",
-        "cardUnknown": "La box ne connaît pas encore l'espace libre.",
+        "cardUnknown": "L'espace libre n'est pas encore connu. La box le calcule dès qu'elle est inactive un moment.",
         "cardErrors": "Accès échoués : {{read}} en lecture, {{write}} en écriture, le dernier le {{time}}",
         "cardWarning": "La carte SD est peut-être défectueuse. Mieux vaut la remplacer bientôt."
     },

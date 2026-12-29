@@ -670,7 +670,7 @@
         "charging": "Charging. The time left is shown once a whole charge was measured.",
         "card": "SD card",
         "cardFree": "{{free}} of {{total}} free. When it gets full, the box deletes the oldest content itself.",
-        "cardUnknown": "The box does not know the free space yet.",
+        "cardUnknown": "The free space is not known yet. The box counts it as soon as it is idle for a moment.",
         "cardErrors": "Failed transfers: {{read}} reads, {{write}} writes, the last {{time}}",
         "cardWarning": "The SD card may be failing. Better replace it soon."
     },

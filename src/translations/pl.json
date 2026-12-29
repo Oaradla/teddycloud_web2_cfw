@@ -889,7 +889,7 @@
         "charging": "Ładowanie. Pozostały czas pojawi się po zmierzeniu pełnego ładowania.",
         "card": "Karta SD",
         "cardFree": "Wolne {{free}} z {{total}}. Gdy się zapełni, box sam usuwa najstarsze treści.",
-        "cardUnknown": "Box nie zna jeszcze wolnego miejsca.",
+        "cardUnknown": "Wolne miejsce nie jest jeszcze znane. Box policzy je, gdy tylko przez chwilę będzie bezczynny.",
         "cardErrors": "Nieudane operacje: odczyt {{read}}, zapis {{write}}, ostatnio {{time}}",
         "cardWarning": "Karta SD może być uszkodzona. Lepiej ją wkrótce wymienić."
     },
