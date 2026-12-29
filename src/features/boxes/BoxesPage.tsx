@@ -1,21 +1,23 @@
 import {
-    BatteryCharging,
-    BatteryFull,
-    BatteryLow,
-    BatteryMedium,
     ChevronDown,
     ChevronRight,
+    FlaskConical,
     Gamepad2,
     Info,
     Radio,
     Settings2,
     SlidersHorizontal,
+    TriangleAlert,
     X,
+    Zap,
 } from "lucide-react";
 import { useRef, useState } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { tc } from "../../api/tc";
+import { BatterySymbol } from "./BatterySymbol";
+import { batteryLevel, batteryWarning, durationText } from "./battery";
+import { cardWarning } from "./card";
 import type { Box, CfwBox } from "../../api/types";
 import { CFW_CAP } from "../../api/types";
 import { ago, contentTitle, figureSubtitle, figureTitle, linkedContent } from "../../lib/format";
@@ -235,32 +237,24 @@ const BoxSkeleton = () => (
     </div>
 );
 
-/** "2 h 10 min" */
-export const durationText = (minutes: number) => {
-    const h = Math.floor(minutes / 60);
-    const m = minutes % 60;
-    return h ? `${h} h ${String(m).padStart(2, "0")} min` : `${m} min`;
-};
-
 export const batteryInfo = (cfw?: CfwBox) => {
     if (!cfw?.showBattery || !cfw.battery || !(cfw.capabilities & CFW_CAP.battery)) return null;
     const b = cfw.battery;
     if (b.implausible) return null;
     const volts = `${(b.mv / 1000).toLocaleString(lang(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} V`;
-    // on the charger the box measures the charger, not the battery: no charge then
-    const percent = b.station ? undefined : b.percent;
-    const icon = b.station ? (
-        <BatteryCharging size={15} />
-    ) : b.low || b.critical || (percent !== undefined && percent < 25) ? (
-        <BatteryLow size={15} />
-    ) : percent !== undefined && percent >= 70 ? (
-        <BatteryFull size={15} />
-    ) : (
-        <BatteryMedium size={15} />
+    // on the charger only a measuring socket tells the charge: the box measures the charger then
+    const percent = batteryLevel(b);
+    const charging = b.station ? b.charging : undefined;
+    const warning = batteryWarning(b);
+    // on the charger they are left over from before
+    const low = !b.station && b.low;
+    const critical = !b.station && b.critical;
+    const icon = (
+        <BatterySymbol percent={percent} station={b.station} low={low} critical={critical} />
     );
-    const cls = b.critical
+    const cls = critical
         ? "danger"
-        : b.low || (percent !== undefined && percent < 15)
+        : low || warning || (!b.station && percent !== undefined && percent < 15)
           ? "warn"
           : b.station
             ? "ok"
@@ -268,16 +262,48 @@ export const batteryInfo = (cfw?: CfwBox) => {
     return {
         icon,
         cls,
-        text: b.station ? t("boxes.charging") : percent !== undefined ? `${percent} %` : volts,
+        text: percent !== undefined ? `${percent} %` : b.station ? t("boxes.charging") : volts,
         volts,
         percent,
         remaining: !b.station && b.remainingMin ? durationText(b.remainingMin) : undefined,
         learned: Boolean(b.learned),
         station: b.station,
+        /** by the measuring socket of the station */
+        charging,
+        chargeLeft:
+            charging === "active" && b.chargeLeftMin ? durationText(b.chargeLeftMin) : undefined,
+        warning,
+        testing: b.test === "waiting" || b.test === "running",
         /** when the report is older than ten minutes (the box is off or asleep) */
         age: b.time && Date.now() - b.time * 1000 > 10 * 60_000 ? ago(b.time * 1000) : undefined,
     };
 };
+
+/** the battery in the badges of a box */
+export function BatteryBadge({
+    battery,
+}: {
+    battery: NonNullable<ReturnType<typeof batteryInfo>>;
+}) {
+    return (
+        <span className={`badge ${battery.cls}`} title={battery.volts}>
+            {battery.icon}
+            {battery.testing && <FlaskConical size={13} aria-label={t("battery.start")} />}
+            {battery.warning && <TriangleAlert size={13} />}
+            {battery.station && battery.percent !== undefined && <Zap size={13} />}
+            {battery.text}
+        </span>
+    );
+}
+
+/** a card whose transfers keep failing, in the badges of a box */
+export const CardBadge = ({ cfw }: { cfw?: CfwBox }) =>
+    cfw?.card && cardWarning(cfw.card) ? (
+        <span className="badge warn" title={t("battery.cardWarning")}>
+            <TriangleAlert size={13} />
+            {t("battery.card")}
+        </span>
+    ) : null;
 
 export const remoteAvailable = (cfw?: CfwBox) =>
     Boolean(
@@ -318,12 +344,8 @@ function BoxCard({ box }: { box: Box }) {
                                 {online ? t("boxes.online") : t("boxes.offline")}
                             </span>
                             {!online && s?.lastSeen ? <span>{ago(s.lastSeen)}</span> : null}
-                            {battery && (
-                                <span className={`badge ${battery.cls}`} title={battery.volts}>
-                                    {battery.icon}
-                                    {battery.text}
-                                </span>
-                            )}
+                            {battery && <BatteryBadge battery={battery} />}
+                            <CardBadge cfw={cfw} />
                             {cfw?.isCfw && <span className="badge accent">CFW</span>}
                         </div>
                     </div>

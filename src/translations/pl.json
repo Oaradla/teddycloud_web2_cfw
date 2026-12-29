@@ -859,6 +859,40 @@
         "toniesOfBox": "Tonies tego boxa",
         "volumeLockHint": "Krótkie naciśnięcie ucha nie zmienia głośności"
     },
+    "battery": {
+        "open": "Dotknij: czas pracy i test baterii",
+        "title": "Bateria: {{name}}",
+        "capacity": "Czas pracy przy pełnej baterii",
+        "notMeasured": "jeszcze nie zmierzono",
+        "charge": "Poziom naładowania (szacowany)",
+        "since": "Bateria wymieniona",
+        "runs": "Zmierzono od pełnej do pustej",
+        "charges": "Zmierzone ładowania od pustej do pełnej",
+        "worn": "Ostatnie pełne rozładowanie trwało tylko {{percent}} % najdłuższego. Bateria może być zużyta.",
+        "early": "Bateria wyczerpała się dużo wcześniej niż oczekiwano (zabrakło {{percent}} % czasu pracy).",
+        "intro": "Test mierzy, jak długo ten box działa na pełnej baterii. Ładuj box co najmniej 3 godziny, uruchom test, gdy stoi na stacji ładującej, a potem go zdejmij. Odtwarza niesłyszalny szum, aż sam się wyłączy; może to trwać 10 godzin lub dłużej. Potem procenty i pozostały czas pasują do tego boxa. Jeśli box wyłączył się na stacji, naciśnij ucho i poczekaj, aż będzie online.",
+        "start": "Rozpocznij test baterii",
+        "chargeFirst": "Bateria nie jest pełna. Najpierw postaw box na stacji ładującej.",
+        "waiting": "Zdejmij teraz box ze stacji ładującej: test rozpocznie się sam.",
+        "running": "Test trwa od {{time}}",
+        "runningHint": "Zostaw box w spokoju, aż sam się wyłączy, i nie ładuj go. Odtwarzanie czegoś innego nie przeszkadza.",
+        "notPlaying": "Box teraz nie odtwarza. Polecenie jest ponawiane co kilka minut; jeśli nadal milczy, zdejmij figurkę i sprawdź połączenie.",
+        "done": "Test zakończony: box działał {{time}}.",
+        "charged": "Test zakończył się przedwcześnie, bo box postawiono na stacji ładującej.",
+        "notFull": "Bateria nie była pełna, gdy box zdjęto. Ładuj dłużej i zacznij od nowa.",
+        "cancel": "Przerwij test",
+        "newBattery": "Zamontowano nową baterię",
+        "newBatteryHint": "Zapomina to, czego nauczono się o starej baterii. Potem naładuj box do pełna i wykonaj test raz.",
+        "newBatteryOk": "Zapomnij i zacznij od nowa",
+        "full": "Bateria pełna",
+        "chargeLeft": "Ładowanie, jeszcze około {{time}}",
+        "charging": "Ładowanie. Pozostały czas pojawi się po zmierzeniu pełnego ładowania.",
+        "card": "Karta SD",
+        "cardFree": "Wolne {{free}} z {{total}}. Gdy się zapełni, box sam usuwa najstarsze treści.",
+        "cardUnknown": "Box nie zna jeszcze wolnego miejsca.",
+        "cardErrors": "Nieudane operacje: odczyt {{read}}, zapis {{write}}, ostatnio {{time}}",
+        "cardWarning": "Karta SD może być uszkodzona. Lepiej ją wkrótce wymienić."
+    },
     "tonies": {
         "allBoxes": "Wszystkie boxy",
         "allLanguages": "Wszystkie języki",
@@ -1170,6 +1204,8 @@
         "unknown command": "nieznane polecenie",
         "the box cannot be reached now": "Box jest teraz nieosiągalny",
         "no battery log for this box": "Brak dziennika baterii dla tego boxa",
+        "the battery is not full": "Bateria nie jest pełna",
+        "the firmware of the box has no battery test": "Oprogramowanie boxa nie ma testu baterii",
         "no release package with a card tree for this build": "Brak pakietu wydania z drzewem karty dla tego buildu",
         "invalid JSON": "Nieprawidłowy JSON",
         "ruid missing or invalid": "Brak ID tagu lub jest nieprawidłowe",
@@ -1669,6 +1705,14 @@
                 "label": "Maks. rozmiar pliku strumienia",
                 "description": "Box może utworzyć pusty plik o tej długości dla każdego strumienia. Jeśli więc używasz 10 Tonies ze streamingiem, box może zająć 10*240MB. Jedyną wadą jest to, że box zatrzyma się po zapełnieniu pliku i trzeba będzie ponownie położyć tag na boxie. Nie może być wielokrotnością 4096, domyślnie: 251.658.239, czyli 240MB, co odpowiada około 6h."
             },
+            "encode_stream_in_ram": {
+                "label": "Wszystkie strumienie w RAM",
+                "description": "Trzymaj strumień każdego Tonie ze streamingiem w RAM zamiast w pliku w folderze treści. Strumienie wirtualnych Tonies (odtwarzanych przez zdalne sterowanie boxa) są zawsze trzymane tylko w RAM, także przy wyłączonej tej opcji. Tylko przy włączonej obsłudze CFW (cfw.enabled); bez niej każdy strumień trafia do swojego pliku."
+            },
+            "encode_stream_ram_size": {
+                "label": "RAM strumienia na box",
+                "description": "Bajty RAM, które może zająć trzymany w RAM strumień boxa: enkoder pracuje o tyle przed boxem, a box, któremu przerwało się połączenie, może kontynuować w tym zakresie. Zaokrąglane w dół do wielokrotności 4096. Domyślnie: 4 MB, około 5 minut przy 96 kbit/s. Tylko przy włączonej obsłudze CFW."
+            },
             "encode_use_frontend": {
                 "label": "Kodowanie w przeglądarce",
                 "description": "Używaj kodowania po stronie przeglądarki zamiast po stronie serwera (wymaga nowoczesnej przeglądarki z obsługą WebAssembly)"
@@ -1769,6 +1813,10 @@
                 "label": "Dziennik baterii",
                 "description": "Dopisuj każde zgłoszenie baterii boxa do cfw/battery/<box>.csv w katalogu konfiguracji, na potrzeby przyszłego wskaźnika naładowania"
             },
+            "cfw_charger_topic": {
+                "label": "Gniazdko stacji ładującej",
+                "description": "Temat MQTT gniazdka mierzącego pobór mocy stacji ładującej, np. zigbee2mqtt/<nazwa>. TeddyCloud wie dzięki temu, kiedy box jest naładowany, i uczy się czasu ładowania. Wymaga MQTT; dla jednej stacji, boxy mogą się na niej zmieniać"
+            },
             "cfw_setup_page_update": {
                 "label": "Aktualizuj stronę konfiguracji",
                 "description": "Dostarczaj pudełkom z niestandardowym firmware stronę konfiguracji firmware, który pudełko uruchamia, lub domyślną stronę konfiguracji; wyłączone: strona na karcie pudełka pozostaje bez zmian"
@@ -1777,9 +1825,17 @@
                 "label": "Globalne wznawianie dla wszystkich tonie",
                 "description": "Każdy tonie gra dalej na każdym boxie od miejsca, w którym zatrzymał się na innym, tak jakby globalne wznawianie było włączone dla każdego; tonie zachowuje wartość ustawioną w jego własnych ustawieniach. Treści na żywo i streamy są pominięte"
             },
+            "cfw_fast_tls": {
+                "label": "Szybsze połączenie boxa",
+                "description": "Boxy z CC3200, także z oryginalnym firmware, łączą się z wymianą kluczy RSA, która mniej obciąża ich procesor sieciowy niż ta na krzywych eliptycznych. Połączenie nie ma wtedy utajnienia przekazywania: kto je nagra i później zdobędzie klucz serwera, może je odczytać. Inni klienci zachowują swoje szyfrowanie"
+            },
             "cfw_event_image": {
                 "label": "Obraz tagów zdarzeń",
                 "description": "Obraz wyświetlany dla Toniego będącego tagiem zdarzenia zamiast obrazu jego zawartości"
+            },
+            "cfw_stream_image": {
+                "label": "Obraz strumieni",
+                "description": "Obraz ukrytego Toniego adresu URL odtwarzanego przez zdalne sterowanie; wyświetla się pod nazwą Stream"
             },
             "cfw_event_notice_language": {
                 "label": "Język komunikatu tagu zdarzenia",

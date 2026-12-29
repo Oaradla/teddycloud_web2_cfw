@@ -857,6 +857,40 @@
         "toniesOfBox": "Tonies di questo box",
         "volumeLockHint": "Una breve pressione su un orecchio non cambia il volume"
     },
+    "battery": {
+        "open": "Tocca: autonomia e test della batteria",
+        "title": "Batteria: {{name}}",
+        "capacity": "Autonomia con batteria piena",
+        "notMeasured": "non ancora misurata",
+        "charge": "Carica attuale (stimata)",
+        "since": "Batteria sostituita",
+        "runs": "Misurato da piena a scarica",
+        "charges": "Cariche misurate da vuota a piena",
+        "worn": "L'ultima scarica completa è durata solo il {{percent}} % della più lunga. La batteria potrebbe essere usurata.",
+        "early": "La batteria si è scaricata molto prima del previsto (mancava il {{percent}} % dell'autonomia).",
+        "intro": "Il test misura quanto funziona questa box con la batteria piena. Caricare la box per almeno 3 ore, avviare il test mentre è sulla stazione di ricarica, poi toglierla. Riproduce un rumore impercettibile finché non si spegne da sola; può durare 10 ore o più. Dopo, percentuale e tempo rimanente corrispondono a questa box. Se la box si è spenta sulla stazione, premere un orecchio e attendere che sia online.",
+        "start": "Avvia test della batteria",
+        "chargeFirst": "La batteria non è piena. Mettere prima la box sulla stazione di ricarica.",
+        "waiting": "Togliere ora la box dalla stazione di ricarica: il test parte da solo.",
+        "running": "Il test è in corso da {{time}}",
+        "runningHint": "Lasciare stare la box finché non si spegne da sola e non caricarla. Riprodurre altro non disturba.",
+        "notPlaying": "La box al momento non riproduce. Il comando viene ripetuto ogni pochi minuti; se resta in silenzio, togliere la statuina e controllare la connessione.",
+        "done": "Test terminato: la box ha funzionato {{time}}.",
+        "charged": "Il test è terminato in anticipo perché la box è stata messa sulla stazione di ricarica.",
+        "notFull": "La batteria non era piena quando la box è stata tolta. Caricarla più a lungo e ricominciare.",
+        "cancel": "Annulla test",
+        "newBattery": "Nuova batteria installata",
+        "newBatteryHint": "Dimentica quanto appreso sulla vecchia batteria. Dopo, caricare completamente la box ed eseguire il test una volta.",
+        "newBatteryOk": "Dimentica e ricomincia",
+        "full": "Batteria carica",
+        "chargeLeft": "In carica, ancora circa {{time}}",
+        "charging": "In carica. Il tempo restante appare dopo la misurazione di una carica completa.",
+        "card": "Scheda SD",
+        "cardFree": "{{free}} liberi su {{total}}. Quando si riempie, la box elimina da sola i contenuti più vecchi.",
+        "cardUnknown": "La box non conosce ancora lo spazio libero.",
+        "cardErrors": "Accessi falliti: {{read}} in lettura, {{write}} in scrittura, l'ultimo {{time}}",
+        "cardWarning": "La scheda SD potrebbe essere difettosa. Meglio sostituirla presto."
+    },
     "tonies": {
         "allBoxes": "Tutti i box",
         "allLanguages": "Tutte le lingue",
@@ -1168,6 +1202,8 @@
         "unknown command": "comando sconosciuto",
         "the box cannot be reached now": "Il box non è raggiungibile ora",
         "no battery log for this box": "Nessun registro della batteria per questo box",
+        "the battery is not full": "La batteria non è piena",
+        "the firmware of the box has no battery test": "Il firmware della box non ha il test della batteria",
         "no release package with a card tree for this build": "Nessun pacchetto di release con albero della scheda per questa build",
         "invalid JSON": "JSON non valido",
         "ruid missing or invalid": "ID del tag mancante o non valido",
@@ -1667,6 +1703,14 @@
                 "label": "Dimensione massima file stream",
                 "description": "Il box può creare per ogni stream un file vuoto di questa dimensione. Quindi, se usi 10 Tonie in streaming, il box può occupare 10*240MB. L'unico svantaggio è che il box si ferma quando il file è pieno e dovrai riposizionare il tag sul box. Non deve essere un multiplo di 4096. Predefinito: 251.658.239, cioè 240MB, circa 6 ore."
             },
+            "encode_stream_in_ram": {
+                "label": "Tutti gli stream in RAM",
+                "description": "Tenere lo stream di ogni Tonie in streaming in RAM invece che in un file nella cartella dei contenuti. Gli stream dei Tonie virtuali (quelli che il telecomando di un box riproduce) restano sempre solo in RAM, anche con questa opzione disattivata. Solo con il supporto CFW attivo (cfw.enabled); senza, ogni stream va nel suo file."
+            },
+            "encode_stream_ram_size": {
+                "label": "RAM stream per box",
+                "description": "Byte di RAM che lo stream di un box tenuto in RAM può occupare: l'encoder lavora fino a questa distanza in anticipo sul box, e un box la cui connessione si è interrotta può riprendere al suo interno. Arrotondato per difetto a un multiplo di 4096. Predefinito: 4 MB, circa 5 minuti a 96 kbit/s. Solo con il supporto CFW attivo."
+            },
             "encode_use_frontend": {
                 "label": "Codifica nel browser",
                 "description": "Usa la codifica lato browser invece di quella lato server (richiede un browser moderno con supporto WebAssembly)"
@@ -1767,6 +1811,10 @@
                 "label": "Registro batteria",
                 "description": "Aggiungi ogni segnalazione della batteria del box a cfw/battery/<box>.csv nella directory di configurazione, per una futura indicazione del livello di carica"
             },
+            "cfw_charger_topic": {
+                "label": "Presa della base di ricarica",
+                "description": "Topic MQTT di una presa che misura il consumo della base di ricarica, ad es. zigbee2mqtt/<nome>. TeddyCloud sa così quando un box è carico e impara quanto dura la ricarica. Richiede MQTT; per una sola base, i box possono alternarsi"
+            },
             "cfw_setup_page_update": {
                 "label": "Aggiorna la pagina di configurazione",
                 "description": "Fornire ai box con firmware personalizzato la pagina di configurazione del firmware in esecuzione sul box, o la pagina di configurazione predefinita; disattivato: la pagina sulla scheda del box resta com'è"
@@ -1775,9 +1823,17 @@
                 "label": "Ripresa globale per tutti i tonie",
                 "description": "Ogni tonie riprende su qualsiasi box dal punto in cui si è fermato su un altro, come se la ripresa globale fosse attiva per ciascuno; un tonie mantiene il valore impostato nelle sue impostazioni. Contenuti live e stream sono esclusi"
             },
+            "cfw_fast_tls": {
+                "label": "Connessione più veloce del box",
+                "description": "I box con CC3200, anche con il firmware originale, si connettono con lo scambio di chiavi RSA, che impegna il loro processore di rete meno di quello a curva ellittica. La connessione non ha quindi forward secrecy: chi la registra e ottiene poi la chiave del server può leggerla. Gli altri client mantengono la loro cifratura"
+            },
             "cfw_event_image": {
                 "label": "Immagine dei tag evento",
                 "description": "Immagine mostrata per un Tonie che è un tag evento, al posto dell'immagine del suo contenuto"
+            },
+            "cfw_stream_image": {
+                "label": "Immagine degli stream",
+                "description": "Immagine del Tonie nascosto di un URL che il telecomando riproduce; appare con il nome Stream"
             },
             "cfw_event_notice_language": {
                 "label": "Lingua dell'annuncio dei tag evento",

@@ -107,6 +107,11 @@ export function RemoteControl({ boxId }: { boxId: string }) {
     const tag = st?.ruid
         ? tags.data?.find((x) => x.ruid.toLowerCase() === st.ruid.toLowerCase())
         : undefined;
+    // a tonie the list does not know yet, such as the hidden one of a stream: load the list again
+    const unknown = Boolean(st?.ruid && tags.data && !tag);
+    useEffect(() => {
+        if (unknown && !tags.isFetching && Date.now() - tags.dataUpdatedAt > 3000) tags.refetch();
+    });
     const limit = st?.limit || 15;
     const volume = vol ?? st?.volume ?? 0;
     const last = status.data?.lastResult;
