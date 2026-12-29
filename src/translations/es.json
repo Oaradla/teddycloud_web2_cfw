@@ -857,6 +857,40 @@
         "toniesOfBox": "Tonies de esta caja",
         "volumeLockHint": "Pulsar brevemente una oreja no cambia el volumen"
     },
+    "battery": {
+        "open": "Toca: autonomía y prueba de la batería",
+        "title": "Batería: {{name}}",
+        "capacity": "Autonomía con la batería llena",
+        "notMeasured": "aún sin medir",
+        "charge": "Carga actual (estimada)",
+        "since": "Batería cambiada",
+        "runs": "Medido de llena a vacía",
+        "charges": "Cargas medidas de vacía a llena",
+        "worn": "La última descarga completa duró solo el {{percent}} % de la más larga. Puede que la batería esté gastada.",
+        "early": "La batería se agotó mucho antes de lo esperado (faltó el {{percent}} % de la autonomía).",
+        "intro": "La prueba mide cuánto funciona esta caja con la batería llena. Cargue la caja al menos 3 horas, inicie la prueba mientras está en la estación de carga y luego retírela. Reproduce un ruido inaudible hasta que se apaga sola, lo que puede tardar 10 horas o más. Después, el porcentaje y el tiempo restante se ajustan a esta caja. Si la caja se ha apagado en la estación, pulse una oreja y espere a que esté en línea.",
+        "start": "Iniciar prueba de batería",
+        "chargeFirst": "La batería no está llena. Ponga primero la caja en la estación de carga.",
+        "waiting": "Retire ahora la caja de la estación de carga: la prueba empieza sola.",
+        "running": "La prueba lleva en marcha {{time}}",
+        "runningHint": "Deje la caja tranquila hasta que se apague sola y no la cargue. Reproducir otra cosa no molesta.",
+        "notPlaying": "La caja no está reproduciendo ahora. Se le vuelve a pedir cada pocos minutos; si sigue en silencio, retire la figura y compruebe la conexión.",
+        "done": "Prueba terminada: la caja funcionó {{time}}.",
+        "charged": "La prueba terminó antes de tiempo porque la caja se puso en la estación de carga.",
+        "notFull": "La batería no estaba llena al retirar la caja. Cárguela más tiempo y empiece de nuevo.",
+        "cancel": "Cancelar prueba",
+        "newBattery": "Batería nueva instalada",
+        "newBatteryHint": "Olvida lo aprendido sobre la batería anterior. Después, cargue la caja por completo y haga la prueba una vez.",
+        "newBatteryOk": "Olvidar y empezar de nuevo",
+        "full": "Batería llena",
+        "chargeLeft": "Cargando, quedan unos {{time}}",
+        "charging": "Cargando. El tiempo restante aparece cuando se haya medido una carga completa.",
+        "card": "Tarjeta SD",
+        "cardFree": "{{free}} de {{total}} libres. Cuando se llena, la caja borra sola los contenidos más antiguos.",
+        "cardUnknown": "La caja aún no conoce el espacio libre.",
+        "cardErrors": "Accesos fallidos: {{read}} de lectura, {{write}} de escritura, el último {{time}}",
+        "cardWarning": "La tarjeta SD puede estar fallando. Conviene cambiarla pronto."
+    },
     "tonies": {
         "allBoxes": "Todas las cajas",
         "allLanguages": "Todos los idiomas",
@@ -1085,6 +1119,9 @@
         "openOnGithub": "Ver en GitHub",
         "prefsImported": "Importado, la página se recarga",
         "reloadToniesJson": "Recargar tonies.json",
+        "updateToniesJson": "Actualizar tonies.json",
+        "updateToniesJsonHint": "Descarga de Internet la lista de tonies más reciente",
+        "toniesJsonUpdateStarted": "Actualización iniciada",
         "restart": "Reiniciar",
         "restartServer": "Reiniciar TeddyCloud",
         "restartServerText": "Las cajas pierden la conexión brevemente.",
@@ -1168,6 +1205,8 @@
         "unknown command": "comando desconocido",
         "the box cannot be reached now": "La caja no está accesible ahora",
         "no battery log for this box": "No hay registro de batería para esta caja",
+        "the battery is not full": "La batería no está llena",
+        "the firmware of the box has no battery test": "El firmware de la caja no tiene prueba de batería",
         "no release package with a card tree for this build": "No hay paquete de versión con árbol de tarjeta para esta compilación",
         "invalid JSON": "JSON no válido",
         "ruid missing or invalid": "ID de etiqueta ausente o no válido",
@@ -1667,6 +1706,14 @@
                 "label": "Tamaño máximo del archivo de stream",
                 "description": "La caja puede crear un archivo vacío de este tamaño para cada stream. Así, si usas 10 tonies de streaming, la caja puede ocupar 10*240MB. El único inconveniente es que la caja se detendrá cuando el archivo esté lleno y tendrás que volver a colocar la etiqueta en la caja. No debe ser múltiplo de 4096. Predeterminado: 251.658.239, es decir, 240MB, que equivalen a unas 6h."
             },
+            "encode_stream_in_ram": {
+                "label": "Todos los streams en RAM",
+                "description": "Mantener el stream de cada tonie de streaming en RAM en lugar de en un archivo de la carpeta de contenido. Los streams de los tonies virtuales (los que reproduce el control remoto de una caja) se mantienen siempre solo en RAM, también con esta opción desactivada. Solo con el soporte CFW activado (cfw.enabled); sin él, cada stream va a su archivo."
+            },
+            "encode_stream_ram_size": {
+                "label": "RAM de stream por caja",
+                "description": "Bytes de RAM que puede ocupar el stream de una caja mantenido en RAM: el codificador trabaja hasta esta distancia por delante de la caja, y una caja cuya conexión se interrumpió puede continuar dentro de él. Se redondea hacia abajo a un múltiplo de 4096. Predeterminado: 4 MB, unos 5 minutos a 96 kbit/s. Solo con el soporte CFW activado."
+            },
             "encode_use_frontend": {
                 "label": "Codificación en el navegador",
                 "description": "Usar la codificación en el navegador en lugar de en el servidor (requiere un navegador moderno con soporte de WebAssembly)"
@@ -1767,6 +1814,10 @@
                 "label": "Registro de batería",
                 "description": "Añadir cada informe de batería de la caja a cfw/battery/<box>.csv en el directorio de configuración, para una futura indicación del nivel de carga"
             },
+            "cfw_charger_topic": {
+                "label": "Enchufe de la base de carga",
+                "description": "Tema MQTT de un enchufe que mide el consumo de la base de carga, p. ej. zigbee2mqtt/<nombre>. TeddyCloud sabe así cuándo está llena una caja y aprende cuánto tarda en cargar. Requiere MQTT; para una sola base, las cajas pueden turnarse"
+            },
             "cfw_setup_page_update": {
                 "label": "Actualizar la página de configuración",
                 "description": "Entregar a las cajas con firmware personalizado la página de configuración del firmware que ejecuta la caja, o la página de configuración predeterminada; desactivado: la página de la tarjeta de la caja se queda como está"
@@ -1775,9 +1826,17 @@
                 "label": "Reanudación global para todos los tonies",
                 "description": "Cada tonie continúa en cualquier caja donde se detuvo en otra, como si la reanudación global estuviera activada en cada uno; un tonie conserva el valor fijado en sus propios ajustes. Se excluyen el contenido en directo y los streams"
             },
+            "cfw_fast_tls": {
+                "label": "Conexión más rápida de la caja",
+                "description": "Las cajas con CC3200, también con el firmware original, se conectan con el intercambio de claves RSA, que exige menos a su procesador de red que el de curva elíptica. La conexión no tiene entonces secreto perfecto hacia adelante: quien la grabe y consiga después la clave del servidor puede leerla. Los demás clientes conservan su cifrado"
+            },
             "cfw_event_image": {
                 "label": "Imagen de las etiquetas de evento",
                 "description": "Imagen que se muestra para un Tonie que es una etiqueta de evento, en lugar de la imagen de su contenido"
+            },
+            "cfw_stream_image": {
+                "label": "Imagen de los streams",
+                "description": "Imagen del Tonie oculto de una URL que reproduce el control remoto; aparece con el nombre Stream"
             },
             "cfw_event_notice_language": {
                 "label": "Idioma del aviso de etiquetas de evento",

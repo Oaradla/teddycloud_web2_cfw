@@ -12,6 +12,7 @@ export const keys = {
     cfwResume: ["cfwResume"] as const,
     cfwTags: ["cfwTags"] as const,
     cfwStatus: (id: string) => ["cfwStatus", id] as const,
+    cfwBatteryTest: (id: string) => ["cfwBatteryTest", id] as const,
     tags: (overlay: string) => ["tags", overlay] as const,
     allTags: ["allTags"] as const,
     tag: (ruid: string, overlay: string) => ["tag", ruid, overlay] as const,
@@ -41,12 +42,12 @@ export const useBoxState = (id: string) =>
     });
 
 /** null when the server has no custom firmware support */
-export const useCfwBoxes = () =>
+export const useCfwBoxes = (pollMs = 30_000) =>
     useQuery({
         queryKey: keys.cfwBoxes,
         queryFn: tc.cfwBoxes,
         staleTime: 15_000,
-        refetchInterval: 30_000,
+        refetchInterval: pollMs,
     });
 
 /** the tonies (ruid, lower case) whose global resume waits for a user to choose a position */

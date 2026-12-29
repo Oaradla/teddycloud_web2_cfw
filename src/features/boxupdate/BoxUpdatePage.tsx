@@ -17,7 +17,7 @@ import {
 import { ReactNode, useEffect, useRef, useState } from "react";
 import { ApiError } from "../../api/client";
 import { tc } from "../../api/tc";
-import type { CfwBox, CfwChannel, CfwImage, CfwResult } from "../../api/types";
+import type { CfwBox, CfwChannel, CfwGithubRelease, CfwImage, CfwResult } from "../../api/types";
 import { ago, dateTime } from "../../lib/format";
 import { t } from "../../lib/i18n";
 import { useAccess } from "../../lib/access";
@@ -124,11 +124,15 @@ const result = async (fn: () => Promise<CfwResult>): Promise<CfwResult> => {
     }
 };
 
+/** the newest first: GitHub may list 0.0.15.9 before 0.0.15.11 */
+const newestFirst = (releases: CfwGithubRelease[]) =>
+    [...releases].sort((a, b) => b.published.localeCompare(a.published));
+
 export function BoxUpdatePage() {
     const qc = useQueryClient();
     const ui = useUi();
     const access = useAccess();
-    const boxes = useCfwBoxes();
+    const boxes = useCfwBoxes(5000);
     const firmware = useQuery({
         queryKey: ["cfwFirmware"],
         queryFn: tc.cfwFirmware,
@@ -466,7 +470,7 @@ function BoxCard({
                 </span>
                 <button
                     className="btn small soft"
-                    disabled={!box.helloValid || !remoteAvailable(box)}
+                    disabled={!box.online || !remoteAvailable(box)}
                     title={t("boxupdate.deliverNowHint")}
                     onClick={async () =>
                         notify(
@@ -498,8 +502,8 @@ function BoxCard({
                     <div className="row-gap small muted" style={{ flexWrap: "wrap", marginTop: 4 }}>
                         <span className="badge">{platformName(box)}</span>
                         {box.isCfw ? (
-                            <span className={`badge ${box.helloValid ? "ok" : ""}`}>
-                                {box.helloValid
+                            <span className={`badge ${box.online ? "ok" : ""}`}>
+                                {box.online
                                     ? t("boxupdate.connected")
                                     : t("boxupdate.notConnected")}
                             </span>
@@ -926,7 +930,7 @@ function GithubSection({
         autoDownload: number;
         lastCheck: number;
         message: string;
-        releases: import("../../api/types").CfwGithubRelease[];
+        releases: CfwGithubRelease[];
     };
     notify: (r: CfwResult, ok: string) => Promise<void>;
 }) {
@@ -1046,40 +1050,44 @@ function GithubSection({
             </div>
             {github.releases.length > 0 && (
                 <div className="list mt">
-                    {github.releases.slice(0, 2).map((r) => (
-                        <Row
-                            key={r.tag}
-                            title={
-                                <>
-                                    {r.tag} <ChannelBadge c={r.channel} />
-                                </>
-                            }
-                            sub={[
-                                r.name !== r.tag ? r.name : "",
-                                r.published ? dateTime(Date.parse(r.published)) : "",
-                            ]
-                                .filter(Boolean)
-                                .join(" · ")}
-                            right={
-                                r.downloaded ? (
-                                    <span className="badge ok">{t("boxupdate.inLibrary")}</span>
-                                ) : (
-                                    <button
-                                        className="btn small soft"
-                                        disabled={!r.hasImage || busy}
-                                        onClick={() =>
-                                            run(
-                                                () => tc.cfwDownloadGithub(r.tag),
-                                                t("boxupdate.downloadedFw"),
-                                            )
-                                        }
-                                    >
-                                        {r.hasImage ? t("common.download") : t("boxupdate.noImage")}
-                                    </button>
-                                )
-                            }
-                        />
-                    ))}
+                    {newestFirst(github.releases)
+                        .slice(0, 2)
+                        .map((r) => (
+                            <Row
+                                key={r.tag}
+                                title={
+                                    <>
+                                        {r.tag} <ChannelBadge c={r.channel} />
+                                    </>
+                                }
+                                sub={[
+                                    r.name !== r.tag ? r.name : "",
+                                    r.published ? dateTime(Date.parse(r.published)) : "",
+                                ]
+                                    .filter(Boolean)
+                                    .join(" · ")}
+                                right={
+                                    r.downloaded ? (
+                                        <span className="badge ok">{t("boxupdate.inLibrary")}</span>
+                                    ) : (
+                                        <button
+                                            className="btn small soft"
+                                            disabled={!r.hasImage || busy}
+                                            onClick={() =>
+                                                run(
+                                                    () => tc.cfwDownloadGithub(r.tag),
+                                                    t("boxupdate.downloadedFw"),
+                                                )
+                                            }
+                                        >
+                                            {r.hasImage
+                                                ? t("common.download")
+                                                : t("boxupdate.noImage")}
+                                        </button>
+                                    )
+                                }
+                            />
+                        ))}
                     {github.releases.length > 2 && (
                         <Row
                             icon={<ExternalLink size={17} />}
